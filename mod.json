@@ -1,0 +1,99 @@
+{
+  "manifestVersion": 1,
+  "id": "ages-of-aviation",
+  "name": "Ages of Aviation: Chronological Aircraft Unlocks",
+  "version": "1.0.0",
+  "author": "Caspi7",
+  "description": "Experience aviation history chronologically! Unlocks all 249 built-in aircraft era by era from 1935 piston propliners through the Jet Age to 2030. Features 4 campaign paces (Arcade 15y, Casual 30y, Standard 50y, Realistic 1:1), 4 starting eras (1935, 1950, 1958, 1980), optional production retirement with segment protection, smart weekly newspaper announcements, and a live Timeline Mod Panel. Fully compatible with Real-World Aircraft & Manufacturer Names and third-party aircraft mods.",
+  "loadOrder": 200,
+  "permissions": [
+    "catalog",
+    "scripts",
+    "ui"
+  ],
+  "tags": [
+    "aircraft",
+    "progression",
+    "historical",
+    "timeline",
+    "gameplay"
+  ],
+  "settings": [
+    {
+      "key": "timeline_pace",
+      "type": "enum",
+      "label": "Campaign Pace",
+      "description": "How fast real-world aviation eras progress across game years.",
+      "scope": "in-world",
+      "default": "casual",
+      "options": [
+        {
+          "value": "arcade",
+          "label": "Arcade (~15 game years)"
+        },
+        {
+          "value": "casual",
+          "label": "Casual (~30 game years)"
+        },
+        {
+          "value": "standard",
+          "label": "Standard (~50 game years)"
+        },
+        {
+          "value": "realistic",
+          "label": "Realistic (1:1 real-world years)"
+        }
+      ]
+    },
+    {
+      "key": "starting_era",
+      "type": "enum",
+      "label": "Starting Era",
+      "description": "Historical aviation year active at Game Year 1.",
+      "scope": "in-world",
+      "default": "1950",
+      "options": [
+        {
+          "value": "1935",
+          "label": "1935 — Dawn of Aviation"
+        },
+        {
+          "value": "1950",
+          "label": "1950 — Classic Propliner Era"
+        },
+        {
+          "value": "1958",
+          "label": "1958 — Dawn of the Jet Age"
+        },
+        {
+          "value": "1980",
+          "label": "1980 — Modern Classics"
+        }
+      ]
+    },
+    {
+      "key": "enable_retirement",
+      "type": "bool",
+      "label": "Retire Outdated Aircraft",
+      "description": "Remove discontinued models from factory sales after their production ends (keeps at least one model per unlocked segment).",
+      "scope": "in-world",
+      "default": false
+    },
+    {
+      "key": "post_news",
+      "type": "bool",
+      "label": "Post Unlock News Stories",
+      "description": "Publish newspaper announcements when new aircraft eras enter service or older models retire.",
+      "scope": "in-world",
+      "default": true
+    },
+    {
+      "key": "unlock_all",
+      "type": "bool",
+      "label": "Unlock All Aircraft (Sandbox)",
+      "description": "Override chronological locks and make every aircraft model available immediately.",
+      "scope": "in-world",
+      "default": false
+    }
+  ]
+}

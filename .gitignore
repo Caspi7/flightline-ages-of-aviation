@@ -1,0 +1,35 @@
+# Flightline skips hidden dotfiles, including this .gitignore.
+# Ignore rules affect Git tracking; remove temporary files before Workshop upload.
+
+# Test dependencies and local test outputs
+.tests/node_modules/
+*.zip
+SHA256SUMS.txt
+
+# Operating system files
+.DS_Store
+._*
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editor settings and temporary files
+.vscode/
+.idea/
+.vs/
+*.swp
+*.swo
+*~
+
+# Temporary, backup, and log files
+.tmp/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.log
+
+.tests/.npm-cache/

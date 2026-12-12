@@ -1,0 +1,52 @@
+-- Entrypoint for Ages of Aviation: Chronological Aircraft Unlocks.
+-- Registers lifecycle hooks and the Timeline Mod Panel without mutating world state on load.
+
+local engine = require("engine")
+local panel = require("panel")
+
+game.on("game_started", function()
+  engine.reconcile({
+    announce = true,
+    is_initial = true,
+    reason = "game_started",
+  })
+end)
+
+game.on("game_loaded", function()
+  engine.reconcile({
+    announce = false,
+    is_initial = false,
+    reason = "game_loaded",
+  })
+end)
+
+game.on("migrate", function(e)
+  local prev = e and e.previous_version or nil
+  local ver = e and e.version or nil
+  engine.migrate(prev, ver)
+end)
+
+game.on("week_start", function()
+  local current_year = game.year()
+  if game.state.last_year == current_year then
+    return
+  end
+  engine.reconcile({
+    announce = true,
+    is_initial = false,
+    reason = "week_start",
+  })
+end)
+
+game.on("setting_changed", function(e)
+  if e and e.key == "post_news" then
+    return
+  end
+  engine.reconcile({
+    announce = false,
+    is_initial = false,
+    reason = "setting_changed",
+  })
+end)
+
+panel.register()
