@@ -1,0 +1,4 @@
+{
+  "_comment": "Catalog availability is managed dynamically by scripts/engine.lua via game.catalog.set_active. This file intentionally makes no static catalog changes.",
+  "aircraft": {}
+}

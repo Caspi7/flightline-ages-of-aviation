@@ -33,7 +33,7 @@ Adds chronological, year-by-year aircraft unlocks for all 249 built-in Flightlin
 
 ### Manual Local Installation
 
-1. Copy the mod folder into `%APPDATA%\Flightline\mods\ages-of-aviation` (ensuring `mod.json`, `scripts/`, and `preview.png` are in place).
+1. Copy the mod folder into `%APPDATA%\Flightline\mods\ages-of-aviation` (ensuring `mod.json`, `catalog/`, `scripts/`, and `preview.png` are in place).
 2. Launch the game, open **Mods**, click **Rescan**, and activate the mod.
 
 ## Verification & Testing

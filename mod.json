@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "ages-of-aviation",
   "name": "Ages of Aviation: Chronological Aircraft Unlocks",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Caspi7",
   "description": "Experience aviation history chronologically! Unlocks all 249 built-in aircraft era by era from 1935 piston propliners through the Jet Age to 2030. Features 4 campaign paces (Arcade 15y, Casual 30y, Standard 50y, Realistic 1:1), 4 starting eras (1935, 1950, 1958, 1980), optional production retirement with segment protection, smart weekly newspaper announcements, and a live Timeline Mod Panel. Fully compatible with Real-World Aircraft & Manufacturer Names and third-party aircraft mods.",
   "loadOrder": 200,

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1 — Warning & preview polish (2026-12-14)
+
+- Added a no-op `catalog/progression.json` file so Flightline's Mods page no longer displays the `Has the catalog permission but no files in catalog/.` warning (availability remains 100% dynamically controlled by `scripts/engine.lua` with zero static aircraft edits).
+- Reframed `preview.png` with added top sky margin so the **AGES OF AVIATION** title sits comfortably inside Flightline's Mods overview card without clipping.
+
 ## v1.0.0 — Initial release (2026-12-13)
 
 - Introduced chronological, year-by-year aircraft unlocks for all 249 built-in Flightline aircraft driven by `game.year()`.
