@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1.0 — Hangar Expansion Integration
+
+- The aircraft mod formerly called Extended Fleet Pack is now **Hangar Expansion** (mod IDs `hangar-expansion-classics` / `hangar-expansion-modern`). The old `manage_extended_fleet` setting is migrated automatically. (2026-12-15)
+
+- Added native, auto-detected integration for **Hangar Expansion — Part 1: Classics** (`hangar-expansion-classics`, 64 aircraft) and **Part 2: Modern & Next-Gen** (`hangar-expansion-modern`, 64 aircraft) via `scripts/hangar_expansion_timeline.lua` (up to **377 managed aircraft**).
+- Added dynamic timeline horizon scaling: stays at `2030` for vanilla/Classics-only worlds and automatically extends to `2035` when Hangar Expansion Part 2 next-gen aircraft are installed.
+- Added `loadAfter: ["hangar-expansion-classics", "hangar-expansion-modern"]` in `mod.json` (optional ordering, no required dependency) and a live `manage_hangar_expansion` toggle setting (default `true`).
+- Added a Hangar Expansion integration badge to the **Ages of Aviation — Timeline** Mod Panel when either or both packs are detected.
+
 ## v1.0.1 — Warning & preview polish (2026-12-14)
 
 - Added a no-op `catalog/progression.json` file so Flightline's Mods page no longer displays the `Has the catalog permission but no files in catalog/.` warning (availability remains 100% dynamically controlled by `scripts/engine.lua` with zero static aircraft edits).

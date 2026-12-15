@@ -92,8 +92,8 @@ end
 
 function M.render()
   local state = engine.ensure_state()
-  local timeline = engine.get_timeline()
   local settings = engine.get_settings()
+  local timeline = engine.get_effective_timeline(settings)
   local game_year = math.max(1, math.floor((game and type(game.year) == "function" and tonumber(game.year())) or 1))
   local aircraft_types = (game and type(game.aircraft_types) == "function" and game.aircraft_types()) or {}
 
@@ -101,7 +101,7 @@ function M.render()
   local counts = eval_result.counts
   local effective_year = eval_result.effective_year
   local start_year = tonumber(settings.starting_era) or 1950
-  local end_year = tonumber(timeline and timeline.TIMELINE_END_YEAR) or 2030
+  local end_year = tonumber(eval_result.end_year) or tonumber(timeline and timeline.TIMELINE_END_YEAR) or 2030
 
   local view = engine.is_valid_view(state.panel_view) and state.panel_view or "upcoming"
   local segment_filter = engine.is_valid_segment_filter(state.panel_segment) and state.panel_segment or "all"
@@ -173,16 +173,36 @@ function M.render()
     pace_badge = { type = "badge", text = engine.format_pace(settings.timeline_pace), tone = "positive" }
   end
 
+  local header_children = {
+    { type = "stat", label = "Game Year", value = "Year " .. tostring(game_year) },
+    { type = "stat", label = "Era Year", value = effective_year },
+    { type = "stat", label = "Active Fleet", value = tostring(counts.active) .. " / " .. tostring(counts.total_managed) },
+    { type = "stat", label = "Locked", value = counts.locked },
+    pace_badge,
+  }
+
+  local packs = eval_result.detected_packs
+  if packs and (packs.classics > 0 or packs.modern > 0) then
+    local ef_total = packs.classics + packs.modern
+    local ef_label
+    if packs.classics > 0 and packs.modern > 0 then
+      ef_label = string.format("+%d Hangar Expansion", ef_total)
+    elseif packs.classics > 0 then
+      ef_label = string.format("+%d HE Classics", packs.classics)
+    else
+      ef_label = string.format("+%d HE Modern", packs.modern)
+    end
+    header_children[#header_children + 1] = {
+      type = "badge",
+      text = ef_label,
+      tone = "default",
+    }
+  end
+
   local children = {
     {
       type = "row",
-      children = {
-        { type = "stat", label = "Game Year", value = "Year " .. tostring(game_year) },
-        { type = "stat", label = "Era Year", value = effective_year },
-        { type = "stat", label = "Active Fleet", value = tostring(counts.active) .. " / " .. tostring(counts.total_managed) },
-        { type = "stat", label = "Locked", value = counts.locked },
-        pace_badge,
-      },
+      children = header_children,
     },
     {
       type = "progress",

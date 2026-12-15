@@ -49,6 +49,7 @@ M.DEFAULT_SETTINGS = {
   enable_retirement = false,
   post_news = true,
   unlock_all = false,
+  manage_hangar_expansion = true,
 }
 
 local VALID_PACES = {
@@ -87,6 +88,8 @@ local MAX_NEWS_PER_WEEK = 5
 local MAX_HEADLINE_BYTES = 120
 local MAX_BODY_BYTES = 4000
 
+local cached_merged_timeline = nil
+
 function M.get_timeline()
   local ok, tl = pcall(require, "aircraft_timeline")
   if ok and type(tl) == "table" then
@@ -97,6 +100,49 @@ function M.get_timeline()
     return tl2
   end
   error("Failed to load aircraft_timeline: " .. tostring(tl))
+end
+
+function M.get_hangar_expansion_timeline()
+  local ok, tl = pcall(require, "hangar_expansion_timeline")
+  if ok and type(tl) == "table" then
+    return tl
+  end
+  local ok2, tl2 = pcall(require, "scripts.hangar_expansion_timeline")
+  if ok2 and type(tl2) == "table" then
+    return tl2
+  end
+  return nil
+end
+
+function M.get_effective_timeline(settings)
+  local cfg = settings or M.DEFAULT_SETTINGS
+  local base = M.get_timeline()
+  if cfg.manage_hangar_expansion == false then
+    return base
+  end
+  if cached_merged_timeline ~= nil then
+    return cached_merged_timeline
+  end
+  local ef = M.get_hangar_expansion_timeline()
+  if type(ef) ~= "table" or type(ef.AIRCRAFT) ~= "table" then
+    return base
+  end
+  local merged_aircraft = {}
+  if type(base.AIRCRAFT) == "table" then
+    for k, v in pairs(base.AIRCRAFT) do
+      merged_aircraft[k] = v
+    end
+  end
+  for k, v in pairs(ef.AIRCRAFT) do
+    if merged_aircraft[k] == nil then
+      merged_aircraft[k] = v
+    end
+  end
+  cached_merged_timeline = {
+    TIMELINE_END_YEAR = tonumber(base.TIMELINE_END_YEAR) or 2030,
+    AIRCRAFT = merged_aircraft,
+  }
+  return cached_merged_timeline
 end
 
 function M.format_segment(segment)
@@ -180,12 +226,18 @@ local function normalize_settings(raw)
     unlock_all = raw.unlock_all
   end
 
+  local manage_hangar_expansion = M.DEFAULT_SETTINGS.manage_hangar_expansion
+  if type(raw.manage_hangar_expansion) == "boolean" then
+    manage_hangar_expansion = raw.manage_hangar_expansion
+  end
+
   return {
     timeline_pace = pace,
     starting_era = era_str,
     enable_retirement = enable_retirement,
     post_news = post_news,
     unlock_all = unlock_all,
+    manage_hangar_expansion = manage_hangar_expansion,
   }
 end
 
@@ -197,6 +249,11 @@ function M.get_settings()
     raw.enable_retirement = game.settings.get("enable_retirement")
     raw.post_news = game.settings.get("post_news")
     raw.unlock_all = game.settings.get("unlock_all")
+    raw.manage_hangar_expansion = game.settings.get("manage_hangar_expansion")
+    if raw.manage_hangar_expansion == nil then
+      -- Legacy key from the pre-rename "Extended Fleet" integration.
+      raw.manage_hangar_expansion = game.settings.get("manage_extended_fleet")
+    end
   end
   return normalize_settings(raw)
 end
@@ -245,17 +302,29 @@ end
 function M.evaluate_catalog(aircraft_types, timeline, game_year, settings)
   local cfg = normalize_settings(settings)
   local start_year = tonumber(cfg.starting_era) or 1950
-  local end_year = tonumber(timeline and timeline.TIMELINE_END_YEAR) or 2030
-  local effective_year = M.compute_effective_year(game_year, start_year, cfg.timeline_pace, end_year)
-
   local timeline_aircraft = (timeline and timeline.AIRCRAFT) or {}
   local types_list = type(aircraft_types) == "table" and aircraft_types or {}
+
+  -- Dynamically extend the timeline horizon when companion packs (e.g. Hangar Expansion Modern up to 2035) are present.
+  local end_year = tonumber(timeline and timeline.TIMELINE_END_YEAR) or 2030
+  for _, model in ipairs(types_list) do
+    local key = model and model.seed_key
+    if type(key) == "string" and key ~= "" then
+      local entry = timeline_aircraft[key]
+      if type(entry) == "table" and type(entry.intro) == "number" and entry.intro > end_year then
+        end_year = entry.intro
+      end
+    end
+  end
+
+  local effective_year = M.compute_effective_year(game_year, start_year, cfg.timeline_pace, end_year)
 
   local desired = {}
   local segment_protected = {}
   local managed = {}
   local seen_keys = {}
   local by_segment = {}
+  local detected_packs = { classics = 0, modern = 0 }
 
   for _, model in ipairs(types_list) do
     local key = model and model.seed_key
@@ -263,6 +332,11 @@ function M.evaluate_catalog(aircraft_types, timeline, game_year, settings)
       local entry = timeline_aircraft[key]
       if type(entry) == "table" and type(entry.intro) == "number" then
         seen_keys[key] = true
+        if entry.pack == "classics" then
+          detected_packs.classics = detected_packs.classics + 1
+        elseif entry.pack == "modern" then
+          detected_packs.modern = detected_packs.modern + 1
+        end
         local intro = entry.intro
         local retire = type(entry.retire) == "number" and entry.retire or nil
         local is_unlocked = cfg.unlock_all or (intro <= effective_year)
@@ -330,8 +404,10 @@ function M.evaluate_catalog(aircraft_types, timeline, game_year, settings)
   return {
     desired = desired,
     effective_year = effective_year,
+    end_year = end_year,
     counts = counts,
     segment_protected = segment_protected,
+    detected_packs = detected_packs,
   }
 end
 
@@ -658,8 +734,8 @@ end
 function M.reconcile(opts)
   opts = opts or {}
   local state = M.ensure_state()
-  local timeline = M.get_timeline()
   local settings = M.get_settings()
+  local timeline = M.get_effective_timeline(settings)
   local game_year = math.max(1, math.floor((game and type(game.year) == "function" and tonumber(game.year())) or 1))
   local aircraft_types = (game and type(game.aircraft_types) == "function" and game.aircraft_types()) or {}
 
@@ -758,10 +834,12 @@ function M.reconcile(opts)
 
   return {
     effective_year = eval_result.effective_year,
+    end_year = eval_result.end_year,
     counts = eval_result.counts,
     newly_unlocked = newly_unlocked,
     newly_retired = newly_retired,
     segment_protected = eval_result.segment_protected,
+    detected_packs = eval_result.detected_packs,
   }
 end
 

@@ -1,6 +1,6 @@
-# Ages of Aviation: Chronological Aircraft Unlocks (v1.0.0) — Flightline: Airline Sim Mod
+# Ages of Aviation: Chronological Aircraft Unlocks (v1.1.0) — Flightline: Airline Sim Mod
 
-Adds chronological, year-by-year aircraft unlocks for all 249 built-in Flightline aircraft based on Flightline's native in-game year system (`game.year()`), without adding any new aircraft models.
+Adds chronological, year-by-year aircraft unlocks for all **249 built-in Flightline aircraft** (plus native auto-detected support for **Caspi7's Hangar Expansion Part 1 & Part 2**, up to **377 aircraft through 2035**) based on Flightline's native in-game year system (`game.year()`), without adding any new aircraft models itself.
 
 > [!NOTE]
 > Because this is a gameplay mod (`catalog`, `scripts`, `ui`), Steam achievements are disabled for saves using it (standard Flightline rule).
@@ -22,7 +22,9 @@ Adds chronological, year-by-year aircraft unlocks for all 249 built-in Flightlin
 - **In-Game Newspaper Announcements (`post_news`)**: Default `ON`. Smartly grouped milestone announcements that stay within Flightline's 5 stories/week limit.
 - **Interactive Mod Panel**: Access the **Ages of Aviation — Timeline** panel in-game to view current simulated era, unlock progress bar, and filterable Upcoming / Active / Retired aircraft tables.
 - **Sandbox Unlock Toggle**: Emergency/sandbox `unlock_all` toggle that can be flipped live in-world at any time.
-- **Full Compatibility**: Automatically respects `Real-World Aircraft & Manufacturer Names` and leaves unknown third-party custom aircraft untouched.
+- **Hangar Expansion Integration (`manage_hangar_expansion`)**: Default `ON`. Automatically detects and schedules all **128 aircraft** from **Hangar Expansion — Part 1: Classics** (`hangar-expansion-classics`, 64 aircraft) and **Part 2: Modern & Next-Gen** (`hangar-expansion-modern`, 64 aircraft), expanding the timeline horizon to `2035` automatically when Part 2 is installed and displaying an Hangar Expansion badge in the Timeline Mod Panel.
+  - **No extra setup:** Hangar Expansion is content-only, so Ages of Aviation is automatically the sole controller of when its aircraft unlock and retire. Without Ages, all Hangar Expansion aircraft are simply for sale.
+- **Full Compatibility**: Automatically respects `Real-World Aircraft & Manufacturer Names` and leaves other third-party custom aircraft untouched.
 
 ## Installation
 

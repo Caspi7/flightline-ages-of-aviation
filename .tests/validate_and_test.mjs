@@ -557,5 +557,86 @@ test('panel renders upcoming, active and retired via registered UI actions',()=>
   end
   for view,done in pairs(exercised) do check(done,'view not rendered: '..view) end
 `,{timeline_pace:'arcade',enable_retirement:true}));
+
+test('hangar_expansion_timeline.lua covers all 128 Hangar Expansion aircraft and integrates cleanly with engine and panel',()=>runtime(String.raw`
+  local ef = require_mod('hangar_expansion_timeline')
+  check(type(ef)=='table' and type(ef.AIRCRAFT)=='table','hangar_expansion_timeline missing AIRCRAFT table')
+  local ef_count, classics_count, modern_count, max_intro = 0, 0, 0, 0
+  for k, v in pairs(ef.AIRCRAFT) do
+    ef_count = ef_count + 1
+    check(type(v.intro)=='number' and v.intro==math.floor(v.intro) and v.intro>=1920 and v.intro<=2035,'bad EF intro '..tostring(k))
+    check(v.retire==nil or (type(v.retire)=='number' and v.retire==math.floor(v.retire) and v.retire>=v.intro),'bad EF retire '..tostring(k))
+    if v.pack=='classics' then classics_count = classics_count + 1
+    elseif v.pack=='modern' then modern_count = modern_count + 1
+    else error('unexpected EF pack for '..tostring(k)) end
+    if v.intro > max_intro then max_intro = v.intro end
+  end
+  eq(ef_count, 128, 'expected 128 Hangar Expansion aircraft')
+  eq(classics_count, 64, 'expected 64 HE Classics aircraft')
+  eq(modern_count, 64, 'expected 64 HE Modern aircraft')
+  eq(max_intro, 2035, 'expected HE Modern horizon 2035')
+
+  -- Inject all 128 Hangar Expansion aircraft into the mock world catalog alongside the 249 built-in aircraft.
+  local list = H.models
+  local next_id = #list + 1
+  for k, _ in pairs(ef.AIRCRAFT) do
+    list[#list+1] = {
+      id = next_id,
+      seed_key = k,
+      name = 'EF ' .. k,
+      manufacturer = 'Hangar Expansion',
+      manufacturer_key = 'hangar-expansion',
+      family = 'ef',
+      seats = 120,
+      range_km = 3000,
+      cruise_speed_kph = 780,
+      fuel_burn_per_km = 2.5,
+      price = 50000000,
+      delivery_weeks = 20,
+      lifespan_years = 25,
+      runway_m = 2000,
+      reliability = 0.9,
+      turnaround_min = 35,
+      icao_code_letter = 'C',
+      propulsion = 'jet',
+      segment = 'single_aisle',
+      catalog_active = true,
+    }
+    next_id = next_id + 1
+  end
+
+  H.load_main(); H.fire('game_started')
+  local by = H.by_key()
+  -- In 1950 starting era, 1932 Ju 52/3m must be active, while 2035 COMAC C939 must be locked.
+  eq(by['ef1_ju52_3m'].catalog_active, true, 'ef1_ju52_3m should be active in 1950')
+  eq(by['ef2_comac_c939'].catalog_active, false, 'ef2_comac_c939 should be locked in 1950')
+
+  -- Advance to Year 15 in arcade mode: dynamic horizon (2035) must unlock all 377 aircraft including 2035 C939.
+  H.year(15)
+  eq(by['ef2_comac_c939'].catalog_active, true, 'ef2_comac_c939 should unlock by Year 15 in arcade mode')
+
+  -- Verify Timeline Mod Panel renders Hangar Expansion badge cleanly.
+  local tree = H.render('ages_of_aviation_timeline')
+  local found_ef_badge = false
+  local function walk(node)
+    if type(node)~='table' then return end
+    if node.type=='badge' and type(node.text)=='string' and node.text:find('Hangar Expansion', 1, true) then
+      found_ef_badge = true
+    end
+    for _, c in ipairs(node.children or {}) do walk(c) end
+  end
+  walk(tree)
+  check(found_ef_badge, 'Timeline Mod Panel did not show Hangar Expansion badge')
+
+  -- Verify disabling manage_hangar_expansion stops toggling EF keys while still reconciling vanilla keys.
+  H.set('manage_hangar_expansion', false)
+  local before_calls = #H.calls
+  H.set('unlock_all', true)
+  H.set('unlock_all', false)
+  for i = before_calls + 1, #H.calls do
+    check(ef.AIRCRAFT[H.calls[i].seed_key] == nil, 'EF aircraft toggled while manage_hangar_expansion=false: '..tostring(H.calls[i].seed_key))
+  end
+`,{timeline_pace:'arcade',starting_era:'1950',manage_hangar_expansion:true}));
+
 console.log('\n'+passed+' passed; '+failed+' failed.');
 process.exitCode=failed ? 1 : 0;
