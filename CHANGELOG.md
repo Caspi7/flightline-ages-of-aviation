@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.15 — Smooth weekly cost scaling & in-app Mechanics Guide tab
+
+- Switched era operating cost formulas to **continuous week-by-week interpolation** across `1935–2030` that automatically adapts to the player's **Starting Era** and **Campaign Pace** (`Arcade 20y` / `Casual 40y` / `Standard 60y` / `Realistic 1:1`) — zero sudden cost jumps.
+- Added **`05 Guide`** tab inside the **Ages of Aviation** window explaining live era cost multipliers, campaign paces, unlock math, vanilla cash/loan rebalancing, custom starting scenarios, retirement/segment protection, and mod integrations.
+
 ## v1.1.14 — Dynamic year-based operating cost scaling
 
 - Added `era_cost_scaling` setting (default `true`, uses Flightline's `tuning` permission + `game.formula`) that smoothly scales 6 operating cost knobs to the live historical `effective_year` every week (`1935` → `2010+` ramping to `1.00×`):

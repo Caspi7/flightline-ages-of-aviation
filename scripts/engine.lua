@@ -1024,13 +1024,27 @@ function M.ensure_vanilla_cash_applied()
 end
 
 local ERA_COST_CURVES = {
-  ["cost.crew"]                 = { { 1935, 0.35 }, { 1950, 0.45 }, { 1958, 0.55 }, { 1970, 0.68 }, { 1990, 0.84 }, { 2010, 1.00 } },
-  ["cost.maintenance"]          = { { 1935, 0.45 }, { 1950, 0.55 }, { 1958, 0.65 }, { 1970, 0.76 }, { 1990, 0.88 }, { 2010, 1.00 } },
-  ["airport.movement_fees"]     = { { 1935, 0.30 }, { 1950, 0.40 }, { 1958, 0.50 }, { 1970, 0.65 }, { 1990, 0.82 }, { 2010, 1.00 } },
-  ["airport.passenger_charges"] = { { 1935, 0.30 }, { 1950, 0.40 }, { 1958, 0.50 }, { 1970, 0.65 }, { 1990, 0.82 }, { 2010, 1.00 } },
-  ["fuel.price"]                = { { 1935, 0.60 }, { 1950, 0.68 }, { 1958, 0.75 }, { 1970, 0.85 }, { 1990, 0.92 }, { 2010, 1.00 } },
-  ["cost.base_upkeep"]          = { { 1935, 0.35 }, { 1950, 0.45 }, { 1958, 0.55 }, { 1970, 0.68 }, { 1990, 0.84 }, { 2010, 1.00 } },
+  ["cost.crew"]                 = { { 1935, 0.35 }, { 1950, 0.44 }, { 1958, 0.52 }, { 1972, 0.64 }, { 1990, 0.78 }, { 2010, 0.91 }, { 2030, 1.00 } },
+  ["cost.maintenance"]          = { { 1935, 0.45 }, { 1950, 0.53 }, { 1958, 0.60 }, { 1972, 0.70 }, { 1990, 0.82 }, { 2010, 0.93 }, { 2030, 1.00 } },
+  ["airport.movement_fees"]     = { { 1935, 0.30 }, { 1950, 0.40 }, { 1958, 0.48 }, { 1972, 0.61 }, { 1990, 0.76 }, { 2010, 0.90 }, { 2030, 1.00 } },
+  ["airport.passenger_charges"] = { { 1935, 0.30 }, { 1950, 0.40 }, { 1958, 0.48 }, { 1972, 0.61 }, { 1990, 0.76 }, { 2010, 0.90 }, { 2030, 1.00 } },
+  ["fuel.price"]                = { { 1935, 0.60 }, { 1950, 0.67 }, { 1958, 0.72 }, { 1972, 0.80 }, { 1990, 0.88 }, { 2010, 0.95 }, { 2030, 1.00 } },
+  ["cost.base_upkeep"]          = { { 1935, 0.35 }, { 1950, 0.44 }, { 1958, 0.52 }, { 1972, 0.64 }, { 1990, 0.78 }, { 2010, 0.91 }, { 2030, 1.00 } },
 }
+
+local function compute_effective_year_continuous(week, start_year, pace, end_year)
+  local w = math.max(1, tonumber(week) or 1)
+  local elapsed_years = (w - 1) / 52.0
+  local sy = tonumber(start_year) or 1950
+  local ey = tonumber(end_year) or 2030
+  if pace == "realistic" then
+    return sy + elapsed_years
+  end
+  local target_years = M.PACE_YEARS[pace] or 40
+  local span = math.max(1, ey - sy)
+  local step = math.max(1.0, span / math.max(1, target_years - 1))
+  return sy + elapsed_years * step
+end
 
 local function interpolate_curve(points, year)
   if year <= points[1][1] then
@@ -1052,11 +1066,11 @@ function M.compute_era_cost_multiplier(effective_year, knob)
   if not curve then
     return 1.0
   end
-  return interpolate_curve(curve, tonumber(effective_year) or 2010)
+  return interpolate_curve(curve, tonumber(effective_year) or 2030)
 end
 
---- Registers weekly year-based cost multiplier formulas using Flightline's game.formula API.
---- Must be called during main.lua load.
+--- Registers smooth weekly year-based cost multiplier formulas using Flightline's game.formula API.
+--- Automatically adapts to the player's Starting Era and Campaign Pace (20/40/60/~80y).
 function M.register_era_cost_formulas()
   if not (game and type(game.formula) == "function") then
     return
@@ -1068,11 +1082,10 @@ function M.register_era_cost_formulas()
         return 1.0
       end
       local week = math.max(1, math.floor(tonumber(ctx and ctx.week) or 1))
-      local game_year = math.floor((week - 1) / 52) + 1
       local start_year = tonumber(settings.starting_era) or 1950
       local timeline = M.get_effective_timeline(settings)
       local end_year = tonumber(timeline and timeline.TIMELINE_END_YEAR) or 2030
-      local eff_year = M.compute_effective_year(game_year, start_year, settings.timeline_pace, end_year)
+      local eff_year = compute_effective_year_continuous(week, start_year, settings.timeline_pace, end_year)
       return M.compute_era_cost_multiplier(eff_year, knob)
     end)
     if not ok and game.log then

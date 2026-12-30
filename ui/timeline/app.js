@@ -108,6 +108,34 @@ function eraForYear(year) {
   return ERAS.find((e) => year >= e.from && year <= e.to) || ERAS[ERAS.length - 1];
 }
 
+const ERA_COST_CURVES = {
+  "cost.crew": { label: "Crew / Staff", points: [[1935, 0.35], [1950, 0.44], [1958, 0.52], [1972, 0.64], [1990, 0.78], [2010, 0.91], [2030, 1.0]] },
+  "cost.maintenance": { label: "Maintenance", points: [[1935, 0.45], [1950, 0.53], [1958, 0.60], [1972, 0.70], [1990, 0.82], [2010, 0.93], [2030, 1.0]] },
+  "airport.movement_fees": { label: "Airport & ATC Fees", points: [[1935, 0.30], [1950, 0.40], [1958, 0.48], [1972, 0.61], [1990, 0.76], [2010, 0.90], [2030, 1.0]] },
+  "airport.passenger_charges": { label: "Passenger Charges", points: [[1935, 0.30], [1950, 0.40], [1958, 0.48], [1972, 0.61], [1990, 0.76], [2010, 0.90], [2030, 1.0]] },
+  "fuel.price": { label: "Fuel Price", points: [[1935, 0.60], [1950, 0.67], [1958, 0.72], [1972, 0.80], [1990, 0.88], [2010, 0.95], [2030, 1.0]] },
+  "cost.base_upkeep": { label: "Base Upkeep", points: [[1935, 0.35], [1950, 0.44], [1958, 0.52], [1972, 0.64], [1990, 0.78], [2010, 0.91], [2030, 1.0]] },
+};
+
+function computeContinuousEffectiveYear(week, startYear, pace, endYear) {
+  const elapsedYears = (Math.max(1, Number(week) || 1) - 1) / 52.0;
+  if (pace === "realistic") return startYear + elapsedYears;
+  const targetYears = PACE_YEARS[pace] || 40;
+  const span = Math.max(1, endYear - startYear);
+  const step = Math.max(1.0, span / Math.max(1, targetYears - 1));
+  return startYear + elapsedYears * step;
+}
+
+function interpCurve(points, year) {
+  if (year <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1];
+    const [x1, y1] = points[i];
+    if (year <= x1) return y0 + ((y1 - y0) * (year - x0)) / Math.max(1, x1 - x0);
+  }
+  return points[points.length - 1][1];
+}
+
 function readSetting(settings, key, fallback) {
   if (!settings || typeof settings !== "object") return fallback;
   if (settings[key] !== undefined) return settings[key];
@@ -133,6 +161,8 @@ async function loadGameData() {
     const enableRetirement = Boolean(readSetting(settings, "enable_retirement", false));
     const unlockAll = Boolean(readSetting(settings, "unlock_all", false));
     const manageHE = readSetting(settings, "manage_hangar_expansion", true) !== false;
+    const eraCostScaling = readSetting(settings, "era_cost_scaling", true) !== false;
+    const rebalanceVanillaCash = readSetting(settings, "rebalance_vanilla_cash", true) !== false;
 
     const validPace = PACE_YEARS[pace] || pace === "realistic" ? pace : "casual";
     const catalog = Array.isArray(catalogRes) ? catalogRes : [];
@@ -254,6 +284,8 @@ async function loadGameData() {
       enableRetirement,
       unlockAll,
       manageHE,
+      eraCostScaling,
+      rebalanceVanillaCash,
       effectiveYear,
       models,
       counts: { total: models.length, active, locked, retired },
@@ -708,6 +740,111 @@ function renderCurve() {
   }).join("");
 }
 
+function renderGuide() {
+  const wrap = $("view-guide");
+  const { week, startYear, endYear, pace, effectiveYear, eraCostScaling, rebalanceVanillaCash, enableRetirement, unlockAll } = appData;
+  const contYear = computeContinuousEffectiveYear(week, startYear, pace, endYear);
+  const span = Math.max(1, endYear - startYear);
+  const step = pace === "realistic" ? 1.0 : Math.max(1.0, span / Math.max(1, (PACE_YEARS[pace] || 40) - 1));
+  const totalGameYears = pace === "realistic" ? span : Math.ceil(span / step);
+
+  $("results-summary").textContent = `Mechanics Guide · ${PACE_LABELS[pace] || pace}`;
+
+  const costRows = Object.entries(ERA_COST_CURVES).map(([, cfg]) => {
+    const liveMult = eraCostScaling ? interpCurve(cfg.points, contYear) : 1.0;
+    return `<tr>
+      <td>${esc(cfg.label)}</td>
+      <td class="num"><span class="guide-live-pill">${liveMult.toFixed(2)}×</span></td>
+      <td class="num">${cfg.points[0][1].toFixed(2)}×</td>
+      <td class="num">${cfg.points[1][1].toFixed(2)}×</td>
+      <td class="num">${cfg.points[2][1].toFixed(2)}×</td>
+      <td class="num">${cfg.points[3][1].toFixed(2)}×</td>
+      <td class="num">${cfg.points[4][1].toFixed(2)}×</td>
+      <td class="num">${cfg.points[5][1].toFixed(2)}×</td>
+      <td class="num">${cfg.points[6][1].toFixed(2)}×</td>
+    </tr>`;
+  }).join("");
+
+  wrap.innerHTML = `
+    <div class="guide-card">
+      <h3>Live Era-Scaled Operating Costs (${eraCostScaling ? "ENABLED" : "DISABLED"})</h3>
+      <p>Operating costs scale <strong>continuously every single week</strong> based on your exact simulated era year (<strong>${contYear.toFixed(1)}</strong> right now, advancing at <strong>${step.toFixed(2)} historical yrs / game yr</strong> under <strong>${esc(PACE_LABELS[pace] || pace)}</strong>). Because it interpolates smoothly from 1935 all the way to 2030, costs rise gently across the whole campaign with zero sudden jumps.</p>
+      <table class="guide-table">
+        <thead>
+          <tr>
+            <th>Cost Knob</th>
+            <th class="num">Live Now</th>
+            <th class="num">1935</th>
+            <th class="num">1950</th>
+            <th class="num">1958</th>
+            <th class="num">1972</th>
+            <th class="num">1990</th>
+            <th class="num">2010</th>
+            <th class="num">2030</th>
+          </tr>
+        </thead>
+        <tbody>${costRows}</tbody>
+      </table>
+    </div>
+
+    <div class="guide-grid">
+      <div class="guide-card">
+        <h3>Campaign Paces & Unlock Timing</h3>
+        <p>Every aircraft unlocks when the simulated era year reaches its historical entry-into-service year. Game years are shown starting from <strong>Y0</strong> (campaign start = Game Year 1).</p>
+        <table class="guide-table">
+          <thead><tr><th>Pace</th><th class="num">Length</th><th class="num">Rate (from ${startYear})</th></tr></thead>
+          <tbody>
+            <tr><td>Arcade</td><td class="num">20 yrs (Y0–Y19)</td><td class="num">${(span / 19).toFixed(2)}× / yr</td></tr>
+            <tr><td>Casual (default)</td><td class="num">40 yrs (Y0–Y39)</td><td class="num">${(span / 39).toFixed(2)}× / yr</td></tr>
+            <tr><td>Standard</td><td class="num">60 yrs (Y0–Y59)</td><td class="num">${Math.max(1, span / 59).toFixed(2)}× / yr</td></tr>
+            <tr><td>Realistic</td><td class="num">${span} yrs (Y0–Y${span})</td><td class="num">1.00× / yr (1:1)</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="font-size:11px;color:var(--aoa-muted)">Current run spans ~${totalGameYears} game years (${startYear} → ${endYear}).</p>
+      </div>
+
+      <div class="guide-card">
+        <h3>Vanilla Starting Cash & Loan Rebalancing (${rebalanceVanillaCash ? "ON" : "OFF"})</h3>
+        <p>Flightline's built-in starting scenarios grant $47M–$155M tuned for modern jets. When you pick a <strong>vanilla</strong> scenario in an early era, Ages of Aviation automatically scales starting cash down <strong>once per world</strong> and forgives startup loans by the exact same ratio:</p>
+        <ul>
+          <li><strong>1935 start:</strong> 8% of vanilla cash (clamped $1.5M–$3.0M)</li>
+          <li><strong>1950 start:</strong> 12% of vanilla cash (clamped $3.0M–$6.0M)</li>
+          <li><strong>1958 start:</strong> 25% of vanilla cash (clamped $6.0M–$14.0M)</li>
+          <li><strong>1980 start:</strong> unchanged</li>
+        </ul>
+        <p style="font-size:11px;color:var(--aoa-muted)">Note: Flightline's top-bar cash HUD repaints the deduction on Week 1. The 5 custom <strong>Ages of Aviation</strong> scenarios are already balanced and never modified.</p>
+      </div>
+
+      <div class="guide-card">
+        <h3>Custom Founding Scenarios</h3>
+        <p>Five purpose-built cards appear in <em>Choose Starting Scenario</em> alongside vanilla's defaults:</p>
+        <table class="guide-table">
+          <thead><tr><th>Scenario</th><th class="num">Cash</th><th class="num">Loan</th><th>Fleet</th></tr></thead>
+          <tbody>
+            <tr><td>Airmail Barnstormer</td><td class="num">$1.5M</td><td class="num">—</td><td>1× leased Trimotor</td></tr>
+            <tr><td>Regional Propliner</td><td class="num">$3.5M</td><td class="num">$1.5M</td><td>2× owned DC-3</td></tr>
+            <tr><td>Blank Ledger (Strict)</td><td class="num">$4.0M</td><td class="num">—</td><td>None</td></tr>
+            <tr><td>Postwar Flag Carrier</td><td class="num">$8.0M</td><td class="num">$4.0M</td><td>2× owned DC-4</td></tr>
+            <tr><td>Jet Age Syndicate</td><td class="num">$18.0M</td><td class="num">$10.0M</td><td>2× owned CV-240</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="guide-card">
+        <h3>Retirement, Packs & Compatibility</h3>
+        <ul>
+          <li><strong>Production Retirement (${enableRetirement ? "ON" : "OFF"}):</strong> When enabled, outdated models leave factory orders after their production ends while keeping your existing fleet flying.</li>
+          <li><strong>Segment Protection (<code>Active · Guard</code>):</strong> At least one aircraft per already-unlocked segment stays on sale so you are never locked out of a class.</li>
+          <li><strong>Sandbox Mode (${unlockAll ? "ON" : "OFF"}):</strong> Flip <em>Unlock All Aircraft</em> live in Mod Settings to open every model immediately.</li>
+          <li><strong>Hangar Expansion:</strong> Automatically detected and scheduled (up to 377 models, extending the timeline horizon to <strong>2035</strong> when Modern is installed).</li>
+          <li><strong>Real-World Names:</strong> Automatically detected — shows real aircraft &amp; manufacturer names when installed, or pure vanilla names when not.</li>
+          <li><strong>Newspaper Updates:</strong> Groups milestone releases cleanly under Flightline's 5 stories/week cap.</li>
+        </ul>
+      </div>
+    </div>
+  `;
+}
+
 function renderAll() {
   renderHeader();
   renderEraRibbon();
@@ -720,13 +857,15 @@ function renderAll() {
   $("view-chronology").classList.toggle("hidden", uiState.tab !== "chronology");
   $("view-available").classList.toggle("hidden", uiState.tab !== "available");
   $("view-curve").classList.toggle("hidden", uiState.tab !== "curve");
-  $("filter-bar").classList.toggle("hidden", uiState.tab === "curve");
+  $("view-guide").classList.toggle("hidden", uiState.tab !== "guide");
+  $("filter-bar").classList.toggle("hidden", uiState.tab === "curve" || uiState.tab === "guide");
   $("field-status").classList.toggle("hidden", uiState.tab !== "ledger");
 
   if (uiState.tab === "ledger") renderLedger();
   else if (uiState.tab === "chronology") renderChronology();
   else if (uiState.tab === "available") renderShowroom();
-  else renderCurve();
+  else if (uiState.tab === "curve") renderCurve();
+  else renderGuide();
 }
 
 function bindEvents() {
