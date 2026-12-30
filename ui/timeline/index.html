@@ -7,199 +7,216 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+  <div class="shell">
+    <!-- Chronometer Header -->
+    <header class="chronometer">
+      <div class="chrono-left">
+        <div class="emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <circle cx="18" cy="18" r="15.5" stroke="currentColor" stroke-width="1.2" opacity="0.65"/>
+            <circle cx="18" cy="18" r="12" stroke="currentColor" stroke-width="0.7" stroke-dasharray="1.5 2.5" opacity="0.5"/>
+            <path d="M18 6v3M18 27v3M6 18h3M27 18h3" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M18 18 L24 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="18" cy="18" r="2" fill="currentColor"/>
           </svg>
-        </span>
-        <span class="brand-title">Ages of Aviation</span>
-        <span id="pack-badge" class="pill pill-muted hidden"></span>
+        </div>
+        <div class="title-block">
+          <div class="title-row">
+            <h1 class="wordmark">Ages of Aviation</h1>
+            <span id="pack-badge" class="tag tag-brass hidden"></span>
+          </div>
+          <div class="subtitle" id="header-subtitle">Historical Fleet Progression · 1950–2030</div>
+        </div>
       </div>
-      <div class="topbar-meta">
-        <span id="meta-clock" class="meta-text">Connecting...</span>
-        <button id="btn-refresh" class="btn btn-ghost" type="button">Refresh</button>
+
+      <div class="chrono-center">
+        <div class="dial">
+          <span class="dial-label">ERA YEAR</span>
+          <span class="dial-value" id="dial-era">1950</span>
+        </div>
+        <div class="kpi-strip">
+          <div class="kpi">
+            <span class="kpi-k">ELAPSED</span>
+            <span class="kpi-v" id="kpi-year">Y0</span>
+            <span class="kpi-s" id="kpi-week">Yr 1 · W1</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-k">AVAILABLE</span>
+            <span class="kpi-v sage" id="kpi-active">0</span>
+            <span class="kpi-s" id="kpi-total">of 0</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-k">LOCKED</span>
+            <span class="kpi-v slate" id="kpi-locked">0</span>
+            <span class="kpi-s" id="kpi-retired">0 retired</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-k">NEXT RELEASE</span>
+            <span class="kpi-v brass" id="kpi-next">—</span>
+            <span class="kpi-s" id="kpi-next-sub">awaiting data</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chrono-right">
+        <div class="status-tags">
+          <span id="pace-badge" class="tag tag-brass">Casual · 40y</span>
+          <span id="era-badge" class="tag">Start 1950</span>
+          <span id="retire-badge" class="tag">Retirement Off</span>
+        </div>
+        <div class="meta-row">
+          <span id="meta-clock" class="meta-clock">Connecting...</span>
+          <button id="btn-refresh" class="btn-brass" type="button">Refresh</button>
+        </div>
       </div>
     </header>
 
-    <nav class="nav-row" aria-label="Views">
-      <button class="tab active" data-tab="timeline" type="button">Full Timeline</button>
-      <button class="tab" data-tab="upcoming" type="button">Upcoming</button>
-      <button class="tab" data-tab="available" type="button">Available</button>
-      <button class="tab" data-tab="retired" type="button">Retired</button>
-      <button class="tab" data-tab="roadmap" type="button">Roadmap</button>
-      <div class="nav-spacer"></div>
-      <span id="pace-badge" class="pill pill-accent">Casual · 40y</span>
-      <span id="era-badge" class="pill pill-muted">Start 1950</span>
-      <span id="retire-badge" class="pill pill-muted">Retirement Off</span>
+    <!-- Interactive Horizontal Era Ribbon -->
+    <section class="era-ribbon-wrap" aria-label="Aviation Eras">
+      <div class="era-ribbon-head">
+        <span class="micro-label">AVIATION ERA SCRUBBER</span>
+        <div class="ribbon-actions">
+          <span id="ribbon-progress-text" class="micro-meta">0 / 0 models unlocked (0%)</span>
+          <button id="btn-clear-era" class="link-btn hidden" type="button">Show All Eras</button>
+        </div>
+      </div>
+      <div class="era-ribbon" id="era-ribbon">
+        <!-- Populated by JS -->
+        <div class="now-needle" id="now-needle" style="left: 0%">
+          <span class="now-label">NOW</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Folder / Chronicle Tabs -->
+    <nav class="tabs" aria-label="Workspace Views">
+      <button class="tab active" data-tab="ledger" type="button">
+        <span class="tab-idx">01</span> Ledger
+      </button>
+      <button class="tab" data-tab="chronology" type="button">
+        <span class="tab-idx">02</span> Chronology
+      </button>
+      <button class="tab" data-tab="available" type="button">
+        <span class="tab-idx">03</span> Showroom
+      </button>
+      <button class="tab" data-tab="curve" type="button">
+        <span class="tab-idx">04</span> Era Curve
+      </button>
+      <div class="tab-spacer"></div>
+      <span id="results-summary" class="tab-summary">0 aircraft</span>
     </nav>
 
-    <section class="hero">
-      <svg class="hero-art" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#0e222b"/>
-            <stop offset="55%" stop-color="#14323b"/>
-            <stop offset="100%" stop-color="#1f4950"/>
-          </linearGradient>
-          <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffe7b8"/>
-            <stop offset="100%" stop-color="#f2c48d"/>
-          </linearGradient>
-          <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#7fe3c4" stop-opacity="0"/>
-            <stop offset="100%" stop-color="#c6f5e5" stop-opacity="0.6"/>
-          </linearGradient>
-        </defs>
-        <rect width="1200" height="220" fill="url(#sky)"/>
-        <circle cx="945" cy="118" r="68" fill="url(#sun)" opacity="0.95"/>
-        <circle cx="945" cy="118" r="92" fill="#ffe7b8" opacity="0.09"/>
-        <path d="M0 175 L120 142 L230 165 L360 120 L510 156 L660 112 L810 148 L960 126 L1090 152 L1200 132 L1200 220 L0 220 Z" fill="#173842" opacity="0.72"/>
-        <path d="M0 194 L165 162 L295 182 L455 144 L610 174 L770 140 L920 172 L1065 150 L1200 170 L1200 220 L0 220 Z" fill="#0d232b" opacity="0.92"/>
-        <path d="M470 198 Q680 148 860 72" stroke="url(#trail)" stroke-width="4" fill="none"/>
-        <path d="M510 212 Q700 160 864 78" stroke="url(#trail)" stroke-width="2" fill="none" opacity="0.65"/>
-        <g transform="translate(868,68) rotate(-21)">
-          <path d="M-76 6 L40 -4 Q62 -4 72 4 Q62 12 40 12 L-76 12 Z" fill="#e8f3f4"/>
-          <path d="M-70 6 L-94 -22 L-80 -22 L-48 6 Z" fill="#6ee7b7"/>
-          <path d="M-12 6 L-44 48 L-28 48 L12 6 Z" fill="#bdd6da"/>
-          <path d="M-4 -2 L-22 -24 L-12 -24 L14 -2 Z" fill="#9bc0c7" opacity="0.9"/>
-          <rect x="-14" y="13" width="22" height="9" rx="4" fill="#3a606c"/>
-          <path d="M52 0 L62 1 L62 4 L52 4 Z" fill="#0e222b"/>
-          <g fill="#123039">
-            <circle cx="-42" cy="5" r="1.8"/><circle cx="-34" cy="5" r="1.8"/><circle cx="-26" cy="5" r="1.8"/>
-            <circle cx="-18" cy="5" r="1.8"/><circle cx="-10" cy="5" r="1.8"/><circle cx="-2" cy="5" r="1.8"/>
-            <circle cx="6" cy="5" r="1.8"/><circle cx="14" cy="5" r="1.8"/><circle cx="22" cy="5" r="1.8"/>
-            <circle cx="30" cy="5" r="1.8"/><circle cx="38" cy="5" r="1.8"/>
-          </g>
-        </g>
-      </svg>
-      <div class="hero-content">
-        <div class="hero-kicker" id="hero-kicker">CHRONOLOGICAL PROGRESSION</div>
-        <h1 class="hero-title" id="hero-era">Era 1950</h1>
-        <p class="hero-sub" id="hero-sub">Loading aircraft timeline...</p>
-        <div class="progress-wrap">
-          <div class="progress-track">
-            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
-          </div>
-          <div class="progress-meta">
-            <span id="progress-left">0 / 0 unlocked</span>
-            <span id="progress-right">0%</span>
-          </div>
+    <!-- Compact Filter Bar -->
+    <section id="filter-bar" class="filter-bar">
+      <label class="field field-grow">
+        <span>Search</span>
+        <input id="filter-search" type="search" placeholder="Model, manufacturer, era, seed key..." autocomplete="off" />
+      </label>
+      <label class="field">
+        <span>Manufacturer</span>
+        <select id="filter-mfg">
+          <option value="all">All</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Segment</span>
+        <select id="filter-segment">
+          <option value="all">All</option>
+        </select>
+      </label>
+      <label class="field" id="field-status">
+        <span>Status</span>
+        <select id="filter-status">
+          <option value="all">All</option>
+          <option value="active">Available</option>
+          <option value="upcoming">Locked</option>
+          <option value="retired">Retired</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Pack</span>
+        <select id="filter-source">
+          <option value="all">All</option>
+          <option value="vanilla">Vanilla</option>
+          <option value="classics">HE1 Classics</option>
+          <option value="modern">HE2 Modern</option>
+        </select>
+      </label>
+      <label class="field field-num">
+        <span>Min Seats</span>
+        <input id="filter-seats" type="number" min="0" step="10" value="0" />
+      </label>
+      <label class="field field-num">
+        <span>Min Range</span>
+        <input id="filter-range" type="number" min="0" step="500" value="0" />
+      </label>
+      <button id="btn-reset" class="btn-outline" type="button">Reset</button>
+    </section>
+
+    <!-- VIEW 01: Ledger (Two-Column Year Index + Full Sortable Table) -->
+    <main id="view-ledger" class="ledger-layout">
+      <aside class="year-rail">
+        <div class="rail-head">
+          <span class="micro-label">UNLOCK YEARS</span>
+          <button id="btn-clear-year" class="link-btn hidden" type="button">All</button>
         </div>
-      </div>
-    </section>
-
-    <section class="kpis">
-      <div class="kpi-card">
-        <div class="kpi-label">Game Year</div>
-        <div class="kpi-value" id="kpi-year">Year 1</div>
-        <div class="kpi-sub" id="kpi-year-sub">Week 1 · Y0 elapsed</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Available Now</div>
-        <div class="kpi-value accent" id="kpi-active">0</div>
-        <div class="kpi-sub" id="kpi-active-sub">of 0 managed models</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Locked</div>
-        <div class="kpi-value" id="kpi-locked">0</div>
-        <div class="kpi-sub" id="kpi-locked-sub">upcoming releases</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Next Unlock</div>
-        <div class="kpi-value warn" id="kpi-next">—</div>
-        <div class="kpi-sub" id="kpi-next-sub">loading...</div>
-      </div>
-    </section>
-
-    <section id="controls-bar" class="controls">
-      <div class="controls-row">
-        <label class="field field-search">
-          <span>Search</span>
-          <input id="filter-search" type="search" placeholder="Aircraft, manufacturer, era..." autocomplete="off" />
-        </label>
-        <label class="field">
-          <span>Manufacturer</span>
-          <select id="filter-mfg">
-            <option value="all">All Manufacturers</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>Segment</span>
-          <select id="filter-segment">
-            <option value="all">All Segments</option>
-          </select>
-        </label>
-        <label class="field" id="field-status">
-          <span>Status</span>
-          <select id="filter-status">
-            <option value="all">All Statuses</option>
-            <option value="active">Available</option>
-            <option value="upcoming">Locked</option>
-            <option value="retired">Retired</option>
-          </select>
-        </label>
-        <label class="field" id="field-source">
-          <span>Pack</span>
-          <select id="filter-source">
-            <option value="all">All Packs</option>
-            <option value="vanilla">Vanilla</option>
-            <option value="classics">HE Classics</option>
-            <option value="modern">HE Modern</option>
-          </select>
-        </label>
-        <label class="field field-num">
-          <span>Min Seats</span>
-          <input id="filter-seats" type="number" min="0" step="10" value="0" />
-        </label>
-        <label class="field field-num">
-          <span>Min Range</span>
-          <input id="filter-range" type="number" min="0" step="500" value="0" />
-        </label>
-        <button id="btn-reset" class="btn btn-secondary" type="button">Reset</button>
-      </div>
-      <div class="controls-summary">
-        <span id="results-count">Showing 0 aircraft</span>
-        <span class="muted">Click any column header to sort · Years shown as 0-indexed elapsed game years (Y0 = start)</span>
-      </div>
-    </section>
-
-    <main id="view-table-wrap" class="table-card">
-      <div class="table-scroll">
-        <table id="aircraft-table">
-          <thead>
-            <tr>
-              <th data-sort="name">Aircraft</th>
-              <th data-sort="manufacturer">Manufacturer</th>
-              <th data-sort="segment">Segment</th>
-              <th data-sort="seats" class="num">Seats</th>
-              <th data-sort="rangeKm" class="num">Range</th>
-              <th data-sort="speed" class="num">Cruise</th>
-              <th data-sort="unlockY0" class="num">Unlock Yr</th>
-              <th data-sort="eta" class="num">ETA</th>
-              <th data-sort="intro" class="num">Era</th>
-              <th data-sort="status">Status</th>
-            </tr>
-          </thead>
-          <tbody id="table-body"></tbody>
-        </table>
-      </div>
-      <div id="table-empty" class="empty-state hidden">No aircraft match the current filters.</div>
+        <div class="rail-list" id="year-rail-list"></div>
+      </aside>
+      <section class="ledger-panel">
+        <div class="table-scroll">
+          <table id="aircraft-table">
+            <thead>
+              <tr>
+                <th data-sort="name">Aircraft</th>
+                <th data-sort="manufacturer">Manufacturer</th>
+                <th data-sort="segment">Segment</th>
+                <th data-sort="seats" class="num">Seats</th>
+                <th data-sort="rangeKm" class="num">Range</th>
+                <th data-sort="speed" class="num">Cruise</th>
+                <th data-sort="unlockY0" class="num">Unlock Yr</th>
+                <th data-sort="eta" class="num">ETA</th>
+                <th data-sort="intro" class="num">Era</th>
+                <th data-sort="status">Status</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+        <div id="table-empty" class="empty-state hidden">No aircraft match your current filters.</div>
+      </section>
     </main>
 
-    <section id="view-upcoming" class="milestones hidden"></section>
+    <!-- VIEW 02: Chronology (Vertical Brass-Rail Museum Timeline) -->
+    <section id="view-chronology" class="chronology hidden"></section>
 
-    <section id="view-roadmap" class="roadmap hidden">
-      <div class="card">
-        <div class="card-head">
-          <h2>Cumulative Unlock Curve</h2>
-          <span class="muted" id="chart-caption">All managed aircraft across game years</span>
+    <!-- VIEW 03: Showroom (Currently Available Grouped by Segment) -->
+    <section id="view-available" class="showroom hidden"></section>
+
+    <!-- VIEW 04: Era Curve (SVG Cumulative + Density + Segment Arrival Matrix) -->
+    <section id="view-curve" class="curve-view hidden">
+      <div class="curve-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Cumulative Fleet Unlock Curve</h2>
+            <span class="micro-meta" id="curve-caption">All managed aircraft</span>
+          </div>
+          <div id="cumulative-chart" class="chart-box"></div>
         </div>
-        <div id="roadmap-chart" class="chart-wrap"></div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Releases per Game Year</h2>
+            <span class="micro-meta">Density histogram</span>
+          </div>
+          <div id="density-chart" class="chart-box"></div>
+        </div>
       </div>
-      <div id="era-grid" class="era-grid"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Segment Arrival Matrix</h2>
+          <span class="micro-meta">First unlock year by aircraft class</span>
+        </div>
+        <div id="segment-matrix" class="matrix-grid"></div>
+      </div>
     </section>
   </div>
   <script type="module" src="./app.js"></script>

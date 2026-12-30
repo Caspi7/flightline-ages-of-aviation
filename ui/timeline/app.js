@@ -8,6 +8,15 @@ const PACE_LABELS = {
   standard: "Standard · 60y",
   realistic: "Realistic · 1:1",
 };
+const SEGMENT_ORDER = [
+  "commuter_very_small",
+  "small_regional",
+  "large_regional",
+  "single_aisle",
+  "small_widebody",
+  "large_widebody",
+  "very_large",
+];
 const SEGMENT_LABELS = {
   commuter_very_small: "Commuter",
   small_regional: "Small Regional",
@@ -20,15 +29,15 @@ const SEGMENT_LABELS = {
 
 const ERAS = [
   { id: "pioneer", title: "Pioneer & Propliners", from: 1928, to: 1957 },
-  { id: "jet-dawn", title: "Dawn of the Jet Age", from: 1958, to: 1969 },
+  { id: "jet-dawn", title: "Jet Dawn", from: 1958, to: 1969 },
   { id: "widebody", title: "Widebody & Supersonic", from: 1970, to: 1987 },
-  { id: "glass", title: "Glass Cockpit Era", from: 1988, to: 2006 },
+  { id: "glass", title: "Glass Cockpit", from: 1988, to: 2006 },
   { id: "composite", title: "Composites & NEO/MAX", from: 2007, to: 2025 },
   { id: "nextgen", title: "Next-Gen Horizon", from: 2026, to: 2040 },
 ];
 
 const uiState = {
-  tab: "timeline",
+  tab: "ledger",
   sortKey: "unlockY0",
   sortDir: "asc",
   search: "",
@@ -36,6 +45,8 @@ const uiState = {
   segment: "all",
   status: "all",
   source: "all",
+  eraId: "all",
+  selectedY0: null,
   minSeats: 0,
   minRange: 0,
 };
@@ -91,6 +102,10 @@ function guessSegment(seats) {
   if (seats <= 300) return "small_widebody";
   if (seats <= 420) return "large_widebody";
   return "very_large";
+}
+
+function eraForYear(year) {
+  return ERAS.find((e) => year >= e.from && year <= e.to) || ERAS[ERAS.length - 1];
 }
 
 function readSetting(settings, key, fallback) {
@@ -173,6 +188,7 @@ async function loadGameData() {
 
       const segKey = guessSegment(Number(m.seats) || 0);
       const source = entry.pack || "vanilla";
+      const eraObj = eraForYear(entry.intro);
       const eta = status === "upcoming" ? Math.max(0, unlockGameYr - gameYear) : status === "active" ? 0 : -1;
 
       models.push({
@@ -182,11 +198,11 @@ async function loadGameData() {
         seats: Math.floor(Number(m.seats) || 0),
         rangeKm: Math.round(Number(m.rangeKm) || 0),
         speed: Math.round(Number(m.cruiseSpeedKph) || 0),
-        price: Number(m.price) || 0,
         segmentKey: segKey,
         segment: SEGMENT_LABELS[segKey] || segKey,
         intro: entry.intro,
         retire: entry.retire ?? null,
+        eraId: eraObj.id,
         unlockGameYr,
         unlockY0,
         retireY0,
@@ -214,7 +230,7 @@ async function loadGameData() {
     populateFilterOptions();
     renderAll();
     const now = new Date();
-    $("meta-clock").textContent = `Updated ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · Year ${gameYear}, Week ${((week - 1) % 52) + 1}`;
+    $("meta-clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   } catch (err) {
     $("meta-clock").textContent = `Error: ${err.message || err}`;
   }
@@ -227,28 +243,29 @@ function populateFilterOptions() {
     a.localeCompare(b)
   );
   mfgSel.innerHTML =
-    '<option value="all">All Manufacturers</option>' +
+    '<option value="all">All</option>' +
     mfgs.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
   if (mfgs.includes(curMfg)) mfgSel.value = curMfg;
 
   const segSel = $("filter-segment");
   const curSeg = segSel.value || uiState.segment;
   segSel.innerHTML =
-    '<option value="all">All Segments</option>' +
-    Object.entries(SEGMENT_LABELS)
-      .map(([k, label]) => `<option value="${k}">${esc(label)}</option>`)
-      .join("");
+    '<option value="all">All</option>' +
+    SEGMENT_ORDER.map((k) => `<option value="${k}">${esc(SEGMENT_LABELS[k])}</option>`).join("");
   if (curSeg !== "all") segSel.value = curSeg;
 }
 
-function getFilteredModels(ignoreTabStatus = false) {
+function getFilteredModels(opts = {}) {
+  const { ignoreYear = false, ignoreTab = false } = opts;
   const q = uiState.search.trim().toLowerCase();
   return appData.models.filter((m) => {
-    if (!ignoreTabStatus) {
-      if (uiState.tab === "upcoming" && m.status !== "upcoming") return false;
+    if (!ignoreTab) {
       if (uiState.tab === "available" && m.status !== "active") return false;
-      if (uiState.tab === "retired" && m.status !== "retired") return false;
-      if (uiState.tab === "timeline" && uiState.status !== "all" && m.status !== uiState.status) return false;
+      if (uiState.tab === "ledger" && uiState.status !== "all" && m.status !== uiState.status) return false;
+    }
+    if (uiState.eraId !== "all" && m.eraId !== uiState.eraId) return false;
+    if (!ignoreYear && uiState.tab === "ledger" && uiState.selectedY0 !== null && m.unlockY0 !== uiState.selectedY0) {
+      return false;
     }
     if (uiState.mfg !== "all" && m.manufacturer !== uiState.mfg) return false;
     if (uiState.segment !== "all" && m.segmentKey !== uiState.segment) return false;
@@ -280,47 +297,55 @@ function sortModels(list) {
   });
 }
 
-function renderHeaderAndKPIs() {
-  const { gameYear, week, effectiveYear, startYear, pace, enableRetirement, unlockAll, counts, packs } = appData;
+function statusHtml(status) {
+  if (status === "active") return '<span class="status-tag status-active">Available</span>';
+  if (status === "upcoming") return '<span class="status-tag status-upcoming">Locked</span>';
+  return '<span class="status-tag status-retired">Retired</span>';
+}
+
+function packHtml(source) {
+  if (source === "classics") return '<span class="pack-tag">HE1</span>';
+  if (source === "modern") return '<span class="pack-tag">HE2</span>';
+  return "";
+}
+
+function renderHeader() {
+  const { gameYear, week, effectiveYear, startYear, endYear, pace, enableRetirement, unlockAll, counts, packs } = appData;
   const unlocked = counts.total - counts.locked;
   const pct = counts.total > 0 ? Math.round((unlocked / counts.total) * 100) : 0;
 
-  $("hero-era").textContent = `Era ${effectiveYear}`;
-  $("hero-kicker").textContent = unlockAll ? "SANDBOX MODE · ALL UNLOCKED" : `TIMELINE HORIZON ${startYear}–${appData.endYear}`;
-  $("hero-sub").textContent = `${unlocked} of ${counts.total} aircraft unlocked through ${effectiveYear}. Explore upcoming eras, filter by segment, or sort any column below.`;
-
-  $("progress-fill").style.width = `${pct}%`;
-  $("progress-left").textContent = `${unlocked} / ${counts.total} unlocked (${counts.active} available · ${counts.retired} retired)`;
-  $("progress-right").textContent = `${pct}%`;
+  $("header-subtitle").textContent = unlockAll
+    ? `Sandbox Override · All ${counts.total} Models Open`
+    : `Historical Fleet Progression · ${startYear}–${endYear}`;
+  $("dial-era").textContent = effectiveYear;
+  $("kpi-year").textContent = `Y${gameYear - 1}`;
+  $("kpi-week").textContent = `Yr ${gameYear} · W${((week - 1) % 52) + 1}`;
+  $("kpi-active").textContent = counts.active;
+  $("kpi-total").textContent = `of ${counts.total}`;
+  $("kpi-locked").textContent = counts.locked;
+  $("kpi-retired").textContent = `${counts.retired} retired`;
+  $("ribbon-progress-text").textContent = `${unlocked} / ${counts.total} models unlocked (${pct}%)`;
 
   const upcoming = appData.models.filter((m) => m.status === "upcoming").sort((a, b) => a.unlockY0 - b.unlockY0);
-  const nextY0 = upcoming.length ? upcoming[0].unlockY0 : null;
-  const nextBatch = nextY0 !== null ? upcoming.filter((m) => m.unlockY0 === nextY0) : [];
-
-  $("kpi-year").textContent = `Y${gameYear - 1}`;
-  $("kpi-year-sub").textContent = `Game Year ${gameYear} · Week ${((week - 1) % 52) + 1}`;
-  $("kpi-active").textContent = counts.active;
-  $("kpi-active-sub").textContent = `of ${counts.total} managed models`;
-  $("kpi-locked").textContent = counts.locked;
-  $("kpi-locked-sub").textContent = counts.retired > 0 ? `${counts.retired} retired from production` : "upcoming releases";
-
   if (unlockAll) {
-    $("kpi-next").textContent = "All Open";
-    $("kpi-next-sub").textContent = "sandbox override active";
-  } else if (nextY0 !== null) {
+    $("kpi-next").textContent = "OPEN";
+    $("kpi-next-sub").textContent = "sandbox mode";
+  } else if (upcoming.length > 0) {
+    const nextY0 = upcoming[0].unlockY0;
+    const batch = upcoming.filter((m) => m.unlockY0 === nextY0);
     const inYrs = Math.max(0, nextY0 - (gameYear - 1));
     $("kpi-next").textContent = `Y${nextY0}`;
-    $("kpi-next-sub").textContent = `${nextBatch.length} model${nextBatch.length === 1 ? "" : "s"} · in ${inYrs}y (${nextBatch[0].intro})`;
+    $("kpi-next-sub").textContent = `${batch.length} model${batch.length === 1 ? "" : "s"} · +${inYrs}y`;
   } else {
-    $("kpi-next").textContent = "Complete";
-    $("kpi-next-sub").textContent = "every aircraft unlocked";
+    $("kpi-next").textContent = "DONE";
+    $("kpi-next-sub").textContent = "all unlocked";
   }
 
   $("pace-badge").textContent = unlockAll ? "Sandbox" : PACE_LABELS[pace] || pace;
-  $("pace-badge").className = `pill ${unlockAll ? "pill-warn" : "pill-accent"}`;
+  $("pace-badge").className = `tag ${unlockAll ? "tag-warn" : "tag-brass"}`;
   $("era-badge").textContent = `Start ${startYear}`;
   $("retire-badge").textContent = enableRetirement ? "Retirement On" : "Retirement Off";
-  $("retire-badge").className = `pill ${enableRetirement ? "pill-warn" : "pill-muted"}`;
+  $("retire-badge").className = `tag ${enableRetirement ? "tag-warn" : ""}`;
 
   const heTotal = packs.classics + packs.modern;
   const packBadge = $("pack-badge");
@@ -332,24 +357,104 @@ function renderHeaderAndKPIs() {
   }
 }
 
-function statusHtml(status) {
-  if (status === "active") return '<span class="status-badge status-active">Available</span>';
-  if (status === "upcoming") return '<span class="status-badge status-upcoming">Locked</span>';
-  return '<span class="status-badge status-retired">Retired</span>';
+function renderEraRibbon() {
+  const ribbon = $("era-ribbon");
+  const { effectiveYear } = appData;
+  const segCount = ERAS.length;
+  let needlePct = 0;
+
+  const html = ERAS.map((era, idx) => {
+    const eraModels = appData.models.filter((m) => m.eraId === era.id);
+    const unlocked = eraModels.filter((m) => m.status !== "upcoming").length;
+    const pct = eraModels.length ? Math.round((unlocked / eraModels.length) * 100) : 0;
+    const activeClass = uiState.eraId === era.id ? " active" : "";
+
+    if (effectiveYear >= era.from && effectiveYear <= era.to) {
+      const within = (effectiveYear - era.from) / Math.max(1, era.to - era.from);
+      needlePct = ((idx + within) / segCount) * 100;
+    } else if (effectiveYear > era.to) {
+      needlePct = ((idx + 1) / segCount) * 100;
+    }
+
+    return `<button type="button" class="era-seg${activeClass}" data-era="${era.id}">
+      <div class="era-seg-years">${era.from}–${era.to}</div>
+      <div class="era-seg-name">${esc(era.title)}</div>
+      <div class="era-seg-count">${unlocked}/${eraModels.length} unlocked</div>
+      <div class="era-seg-bar"><div class="era-seg-fill" style="width:${pct}%"></div></div>
+    </button>`;
+  }).join("");
+
+  needlePct = Math.max(1.5, Math.min(98.5, needlePct));
+  ribbon.innerHTML = `${html}<div class="now-needle" style="left:${needlePct.toFixed(1)}%"><span class="now-label">NOW</span></div>`;
+
+  $("btn-clear-era").classList.toggle("hidden", uiState.eraId === "all");
+
+  ribbon.querySelectorAll(".era-seg").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.era;
+      uiState.eraId = uiState.eraId === id ? "all" : id;
+      uiState.selectedY0 = null;
+      renderAll();
+    });
+  });
 }
 
-function packHtml(source) {
-  if (source === "classics") return '<span class="pack-tag">HE1</span>';
-  if (source === "modern") return '<span class="pack-tag">HE2</span>';
-  return "";
+function renderYearRail() {
+  const baseList = getFilteredModels({ ignoreYear: true });
+  const groups = new Map();
+  for (const m of baseList) {
+    if (!groups.has(m.unlockY0)) groups.set(m.unlockY0, []);
+    groups.get(m.unlockY0).push(m);
+  }
+  const curY0 = appData.gameYear - 1;
+  const years = [...groups.keys()].sort((a, b) => a - b);
+
+  $("btn-clear-year").classList.toggle("hidden", uiState.selectedY0 === null);
+
+  const listEl = $("year-rail-list");
+  if (years.length === 0) {
+    listEl.innerHTML = '<div class="muted" style="padding:12px;font-size:11px">No years match</div>';
+    return;
+  }
+
+  listEl.innerHTML = years
+    .map((y0) => {
+      const items = groups.get(y0);
+      const minE = Math.min(...items.map((m) => m.intro));
+      const maxE = Math.max(...items.map((m) => m.intro));
+      const eraLbl = minE === maxE ? `${minE}` : `${minE}–${String(maxE).slice(-2)}`;
+      const unlocked = y0 <= curY0 || appData.unlockAll;
+      const cls = [
+        "year-btn",
+        unlocked ? "unlocked" : "",
+        y0 === curY0 ? "current" : "",
+        uiState.selectedY0 === y0 ? "active" : "",
+      ].filter(Boolean).join(" ");
+      return `<button type="button" class="${cls}" data-y0="${y0}">
+        <span class="yr-code">Y${y0}</span>
+        <span class="yr-era">${eraLbl}</span>
+        <span class="yr-cnt">${items.length}</span>
+      </button>`;
+    })
+    .join("");
+
+  listEl.querySelectorAll(".year-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const y0 = Number(btn.dataset.y0);
+      uiState.selectedY0 = uiState.selectedY0 === y0 ? null : y0;
+      renderLedger();
+    });
+  });
 }
 
-function renderTable() {
+function renderLedger() {
+  renderYearRail();
   const list = sortModels(getFilteredModels());
   const tbody = $("table-body");
   const empty = $("table-empty");
 
-  $("results-count").textContent = `Showing ${list.length} of ${appData.counts.total} aircraft`;
+  const yrSuffix = uiState.selectedY0 !== null ? ` in Y${uiState.selectedY0}` : "";
+  $("results-summary").textContent = `${list.length} of ${appData.counts.total} aircraft${yrSuffix}`;
 
   document.querySelectorAll("#aircraft-table thead th").forEach((th) => {
     const isSorted = th.dataset.sort === uiState.sortKey;
@@ -368,7 +473,7 @@ function renderTable() {
   tbody.innerHTML = list
     .map((m) => {
       const era = m.retire ? `${m.intro}–${m.retire}` : `${m.intro}+`;
-      const eta = m.status === "upcoming" ? `In ${m.eta}y` : m.status === "active" ? "Now" : "Ended";
+      const eta = m.status === "upcoming" ? `+${m.eta}y` : m.status === "active" ? "Now" : "End";
       return `<tr>
         <td class="model-name">${esc(m.name)}${packHtml(m.source)}</td>
         <td>${esc(m.manufacturer)}</td>
@@ -376,7 +481,7 @@ function renderTable() {
         <td class="num">${m.seats}</td>
         <td class="num">${m.rangeKm.toLocaleString()} km</td>
         <td class="num">${m.speed} kph</td>
-        <td class="num"><strong>Y${m.unlockY0}</strong></td>
+        <td class="num brass"><strong>Y${m.unlockY0}</strong></td>
         <td class="num muted">${eta}</td>
         <td class="num muted">${era}</td>
         <td>${statusHtml(m.status)}</td>
@@ -385,141 +490,218 @@ function renderTable() {
     .join("");
 }
 
-function renderUpcomingMilestones() {
-  const wrap = $("view-upcoming");
-  const list = getFilteredModels().sort((a, b) => a.unlockY0 - b.unlockY0 || a.intro - b.intro || a.name.localeCompare(b.name));
-  $("results-count").textContent = `Showing ${list.length} locked aircraft`;
+function renderChronology() {
+  const wrap = $("view-chronology");
+  const list = getFilteredModels({ ignoreYear: true }).sort(
+    (a, b) => a.unlockY0 - b.unlockY0 || a.intro - b.intro || a.name.localeCompare(b.name)
+  );
+  $("results-summary").textContent = `${list.length} aircraft on timeline`;
 
   if (list.length === 0) {
-    wrap.innerHTML = `<div class="card empty-state">${appData.unlockAll ? "Sandbox mode is active — all aircraft are unlocked." : "No locked aircraft match the current filters."}</div>`;
+    wrap.innerHTML = '<div class="panel empty-state">No aircraft match your current filters.</div>';
+    return;
+  }
+
+  const byY0 = new Map();
+  for (const m of list) {
+    if (!byY0.has(m.unlockY0)) byY0.set(m.unlockY0, []);
+    byY0.get(m.unlockY0).push(m);
+  }
+
+  let lastEraId = null;
+  const curY0 = appData.gameYear - 1;
+  const chunks = [];
+
+  for (const [y0, items] of byY0.entries()) {
+    const primaryEra = eraForYear(items[0].intro);
+    if (primaryEra.id !== lastEraId) {
+      lastEraId = primaryEra.id;
+      chunks.push(`<div class="era-banner">
+        <h3>${esc(primaryEra.title)}</h3>
+        <span class="micro-meta">${primaryEra.from}–${primaryEra.to}</span>
+      </div>`);
+    }
+    const minE = Math.min(...items.map((m) => m.intro));
+    const maxE = Math.max(...items.map((m) => m.intro));
+    const eraLbl = minE === maxE ? `${minE}` : `${minE}–${maxE}`;
+    const isUnlocked = y0 <= curY0 || appData.unlockAll;
+    const plaques = items
+      .map(
+        (m) => `<article class="plaque">
+          <div class="plaque-top">
+            <div class="plaque-name">${esc(m.name)}${packHtml(m.source)}</div>
+            ${statusHtml(m.status)}
+          </div>
+          <div class="plaque-mfg">${esc(m.manufacturer)} · ${esc(m.segment)}</div>
+          <div class="plaque-specs">
+            <span>${m.seats} seats</span>
+            <span>${m.rangeKm.toLocaleString()} km</span>
+            <span>${m.intro}${m.retire ? `–${m.retire}` : "+"}</span>
+          </div>
+        </article>`
+      )
+      .join("");
+
+    chunks.push(`<div class="station${isUnlocked ? " is-unlocked" : ""}">
+      <div class="station-head">
+        <span class="station-yr">Y${y0}</span>
+        <span class="micro-meta">Era ${eraLbl} · ${items.length} model${items.length === 1 ? "" : "s"}</span>
+      </div>
+      <div class="plaque-grid">${plaques}</div>
+    </div>`);
+  }
+
+  wrap.innerHTML = chunks.join("");
+}
+
+function renderShowroom() {
+  const wrap = $("view-available");
+  const list = getFilteredModels({ ignoreYear: true });
+  $("results-summary").textContent = `${list.length} available models`;
+
+  if (list.length === 0) {
+    wrap.innerHTML = '<div class="panel empty-state">No currently available aircraft match your filters.</div>';
     return;
   }
 
   const groups = new Map();
+  for (const seg of SEGMENT_ORDER) groups.set(seg, []);
   for (const m of list) {
-    if (!groups.has(m.unlockY0)) groups.set(m.unlockY0, []);
-    groups.get(m.unlockY0).push(m);
+    if (!groups.has(m.segmentKey)) groups.set(m.segmentKey, []);
+    groups.get(m.segmentKey).push(m);
   }
 
-  wrap.innerHTML = [...groups.entries()]
-    .map(([y0, items]) => {
-      const minEra = items[0].intro;
-      const maxEra = items[items.length - 1].intro;
-      const eraSpan = minEra === maxEra ? `${minEra}` : `${minEra}–${maxEra}`;
-      const delta = Math.max(0, y0 - (appData.gameYear - 1));
-      const chips = items
-        .map(
-          (m) => `<div class="ac-chip">
-            <div class="ac-chip-name">${esc(m.name)}${packHtml(m.source)}</div>
-            <div class="ac-chip-meta">${esc(m.manufacturer)} · ${m.seats} seats · ${m.rangeKm.toLocaleString()} km · ${m.intro}</div>
-          </div>`
-        )
-        .join("");
-      return `<article class="milestone-card">
-        <div class="milestone-head">
-          <div class="milestone-title">
-            <span class="milestone-yr">Y${y0}</span>
-            <span>Era ${eraSpan}</span>
-            <span class="muted">(${items.length} model${items.length === 1 ? "" : "s"})</span>
+  const html = [];
+  for (const [segKey, items] of groups.entries()) {
+    if (items.length === 0) continue;
+    items.sort((a, b) => b.intro - a.intro || b.seats - a.seats);
+    const cards = items
+      .map(
+        (m) => `<article class="plaque">
+          <div class="plaque-top">
+            <div class="plaque-name">${esc(m.name)}${packHtml(m.source)}</div>
+            <span class="tag tag-brass">Y${m.unlockY0}</span>
           </div>
-          <span class="pill pill-muted">In ${delta}y</span>
-        </div>
-        <div class="chip-grid">${chips}</div>
-      </article>`;
-    })
-    .join("");
+          <div class="plaque-mfg">${esc(m.manufacturer)}</div>
+          <div class="plaque-specs">
+            <span>${m.seats} seats</span>
+            <span>${m.rangeKm.toLocaleString()} km</span>
+            <span>${m.speed} kph</span>
+          </div>
+        </article>`
+      )
+      .join("");
+    html.push(`<section class="seg-group">
+      <div class="seg-head">
+        <h3>${esc(SEGMENT_LABELS[segKey] || segKey)}</h3>
+        <span class="micro-meta">${items.length} available</span>
+      </div>
+      <div class="plaque-grid">${cards}</div>
+    </section>`);
+  }
+
+  wrap.innerHTML = html.join("");
 }
 
-function renderRoadmap() {
-  const models = getFilteredModels(true);
+function renderCurve() {
+  const models = getFilteredModels({ ignoreYear: true, ignoreTab: true });
+  $("results-summary").textContent = `${models.length} aircraft analyzed`;
   const maxY = Math.max(1, ...models.map((m) => m.unlockY0));
-  const countsByY = new Array(maxY + 1).fill(0);
-  for (const m of models) countsByY[m.unlockY0] = (countsByY[m.unlockY0] || 0) + 1;
+  const counts = new Array(maxY + 1).fill(0);
+  for (const m of models) counts[m.unlockY0] = (counts[m.unlockY0] || 0) + 1;
 
   let cum = 0;
-  const points = countsByY.map((c, y) => {
+  const cumPts = counts.map((c, y) => {
     cum += c;
     return { y, cum };
   });
   const total = Math.max(1, cum);
-  const W = 1000;
-  const H = 220;
-  const padL = 44;
-  const padR = 18;
-  const padT = 16;
-  const padB = 30;
-  const x = (y) => padL + (y / maxY) * (W - padL - padR);
-  const y = (v) => padT + (1 - v / total) * (H - padT - padB);
-
-  const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.y).toFixed(1)},${y(p.cum).toFixed(1)}`).join(" ");
-  const areaPath = `${linePath} L${x(maxY).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z`;
+  const maxBar = Math.max(1, ...counts);
   const curY0 = Math.min(maxY, Math.max(0, appData.gameYear - 1));
-  const curX = x(curY0).toFixed(1);
 
-  const xTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(maxY * t));
-  const uniqueTicks = [...new Set(xTicks)];
+  const W = 640;
+  const H = 220;
+  const padL = 42;
+  const padR = 16;
+  const padT = 18;
+  const padB = 28;
+  const x = (y) => padL + (y / maxY) * (W - padL - padR);
+  const yCum = (v) => padT + (1 - v / total) * (H - padT - padB);
+  const yBar = (v) => padT + (1 - v / maxBar) * (H - padT - padB);
 
-  $("chart-caption").textContent = `${models.length} aircraft · Y0 → Y${maxY} (${PACE_LABELS[appData.pace] || appData.pace})`;
-  $("roadmap-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  const line = cumPts.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.y).toFixed(1)},${yCum(p.cum).toFixed(1)}`).join(" ");
+  const area = `${line} L${x(maxY).toFixed(1)},${yCum(0).toFixed(1)} L${x(0).toFixed(1)},${yCum(0).toFixed(1)} Z`;
+  const ticks = [...new Set([0, 0.25, 0.5, 0.75, 1].map((t) => Math.round(maxY * t)))];
+
+  $("curve-caption").textContent = `${models.length} models · Y0–Y${maxY} (${PACE_LABELS[appData.pace] || appData.pace})`;
+  $("cumulative-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <defs>
-      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#7ae2bf" stop-opacity="0.34"/>
-        <stop offset="100%" stop-color="#7ae2bf" stop-opacity="0.02"/>
+      <linearGradient id="brassArea" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d8b36a" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#d8b36a" stop-opacity="0.02"/>
       </linearGradient>
     </defs>
-    ${[0, 0.25, 0.5, 0.75, 1]
-      .map((t) => {
-        const yy = y(total * t).toFixed(1);
-        const val = Math.round(total * t);
-        return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(164,210,218,0.12)" stroke-width="1"/>
-          <text x="${padL - 8}" y="${Number(yy) + 4}" text-anchor="end" fill="#8ea9b2" font-size="11">${val}</text>`;
-      })
-      .join("")}
-    ${uniqueTicks
-      .map((tk) => `<text x="${x(tk).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#8ea9b2" font-size="11">Y${tk}</text>`)
-      .join("")}
-    <path d="${areaPath}" fill="url(#areaGrad)"/>
-    <path d="${linePath}" fill="none" stroke="#7ae2bf" stroke-width="2.5"/>
-    <line x1="${curX}" y1="${padT}" x2="${curX}" y2="${H - padB}" stroke="#f4c986" stroke-width="1.8" stroke-dasharray="4 4"/>
-    <text x="${Number(curX) + 6}" y="${padT + 12}" fill="#f4c986" font-size="11" font-weight="700">Now (Y${curY0})</text>
+    ${[0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const yy = yCum(total * t).toFixed(1);
+      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(242,237,226,0.08)"/>
+        <text x="${padL - 8}" y="${Number(yy) + 4}" text-anchor="end" fill="#98a2b3" font-size="10.5">${Math.round(total * t)}</text>`;
+    }).join("")}
+    ${ticks.map((tk) => `<text x="${x(tk).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#98a2b3" font-size="10.5">Y${tk}</text>`).join("")}
+    <path d="${area}" fill="url(#brassArea)"/>
+    <path d="${line}" fill="none" stroke="#f0dca8" stroke-width="2.2"/>
+    <line x1="${x(curY0).toFixed(1)}" y1="${padT}" x2="${x(curY0).toFixed(1)}" y2="${H - padB}" stroke="#8dc49f" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="${x(curY0) + 5}" y="${padT + 11}" fill="#8dc49f" font-size="10" font-weight="700">Now Y${curY0}</text>
   </svg>`;
 
-  $("era-grid").innerHTML = ERAS.map((era) => {
-    const eraModels = models.filter((m) => m.intro >= era.from && m.intro <= era.to);
-    const unlocked = eraModels.filter((m) => m.status !== "upcoming").length;
-    const pct = eraModels.length ? Math.round((unlocked / eraModels.length) * 100) : 0;
-    const yMin = eraModels.length ? Math.min(...eraModels.map((m) => m.unlockY0)) : 0;
-    const yMax = eraModels.length ? Math.max(...eraModels.map((m) => m.unlockY0)) : 0;
-    const sample = eraModels.slice(0, 4).map((m) => m.name).join(", ");
-    return `<div class="era-card">
-      <div class="era-card-head">
-        <div class="era-card-title">${esc(era.title)}</div>
-        <span class="pill pill-muted">${era.from}–${era.to}</span>
-      </div>
-      <div class="era-card-range">${eraModels.length} aircraft · Unlocks Y${yMin}–Y${yMax} · ${pct}% unlocked</div>
-      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-      <div class="muted" style="font-size:11px">${esc(sample || "No models in this filter")}</div>
+  const bw = Math.max(2, (W - padL - padR) / (maxY + 1) - 1.5);
+  $("density-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    ${[0, 0.5, 1].map((t) => {
+      const yy = yBar(maxBar * t).toFixed(1);
+      return `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="rgba(242,237,226,0.08)"/>
+        <text x="${padL - 8}" y="${Number(yy) + 4}" text-anchor="end" fill="#98a2b3" font-size="10.5">${Math.round(maxBar * t)}</text>`;
+    }).join("")}
+    ${counts.map((c, idx) => {
+      if (c === 0) return "";
+      const bh = Math.max(2, yBar(0) - yBar(c));
+      const fill = idx <= curY0 ? "#8dc49f" : "#d8b36a";
+      return `<rect x="${(x(idx) - bw / 2).toFixed(1)}" y="${yBar(c).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${fill}" opacity="0.82" rx="1"/>`;
+    }).join("")}
+    ${ticks.map((tk) => `<text x="${x(tk).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#98a2b3" font-size="10.5">Y${tk}</text>`).join("")}
+  </svg>`;
+
+  $("segment-matrix").innerHTML = SEGMENT_ORDER.map((segKey) => {
+    const segModels = models.filter((m) => m.segmentKey === segKey);
+    if (segModels.length === 0) return "";
+    segModels.sort((a, b) => a.unlockY0 - b.unlockY0 || a.intro - b.intro);
+    const first = segModels[0];
+    return `<div class="matrix-card">
+      <div class="matrix-title">${esc(SEGMENT_LABELS[segKey])}</div>
+      <div class="matrix-yr">Y${first.unlockY0}</div>
+      <div class="matrix-sub">First: ${esc(first.name)} (${first.intro})</div>
+      <div class="matrix-sub">${segModels.length} model${segModels.length === 1 ? "" : "s"} total</div>
     </div>`;
   }).join("");
 }
 
 function renderAll() {
-  renderHeaderAndKPIs();
-
-  const isTable = uiState.tab === "timeline" || uiState.tab === "available" || uiState.tab === "retired";
-  $("view-table-wrap").classList.toggle("hidden", !isTable);
-  $("view-upcoming").classList.toggle("hidden", uiState.tab !== "upcoming");
-  $("view-roadmap").classList.toggle("hidden", uiState.tab !== "roadmap");
-  $("controls-bar").classList.toggle("hidden", uiState.tab === "roadmap");
-  $("field-status").classList.toggle("hidden", uiState.tab !== "timeline");
+  renderHeader();
+  renderEraRibbon();
 
   document.querySelectorAll(".tab").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === uiState.tab);
   });
 
-  if (isTable) renderTable();
-  else if (uiState.tab === "upcoming") renderUpcomingMilestones();
-  else renderRoadmap();
+  $("view-ledger").classList.toggle("hidden", uiState.tab !== "ledger");
+  $("view-chronology").classList.toggle("hidden", uiState.tab !== "chronology");
+  $("view-available").classList.toggle("hidden", uiState.tab !== "available");
+  $("view-curve").classList.toggle("hidden", uiState.tab !== "curve");
+  $("filter-bar").classList.toggle("hidden", uiState.tab === "curve");
+  $("field-status").classList.toggle("hidden", uiState.tab !== "ledger");
+
+  if (uiState.tab === "ledger") renderLedger();
+  else if (uiState.tab === "chronology") renderChronology();
+  else if (uiState.tab === "available") renderShowroom();
+  else renderCurve();
 }
 
 function bindEvents() {
@@ -538,17 +720,20 @@ function bindEvents() {
         uiState.sortKey = key;
         uiState.sortDir = key === "seats" || key === "rangeKm" || key === "speed" ? "desc" : "asc";
       }
-      renderTable();
+      renderLedger();
     });
   });
 
-  $("filter-search").addEventListener("input", (e) => { uiState.search = e.target.value; renderAll(); });
-  $("filter-mfg").addEventListener("change", (e) => { uiState.mfg = e.target.value; renderAll(); });
-  $("filter-segment").addEventListener("change", (e) => { uiState.segment = e.target.value; renderAll(); });
-  $("filter-status").addEventListener("change", (e) => { uiState.status = e.target.value; renderAll(); });
-  $("filter-source").addEventListener("change", (e) => { uiState.source = e.target.value; renderAll(); });
-  $("filter-seats").addEventListener("input", (e) => { uiState.minSeats = Math.max(0, Number(e.target.value) || 0); renderAll(); });
-  $("filter-range").addEventListener("input", (e) => { uiState.minRange = Math.max(0, Number(e.target.value) || 0); renderAll(); });
+  $("filter-search").addEventListener("input", (e) => { uiState.search = e.target.value; uiState.selectedY0 = null; renderAll(); });
+  $("filter-mfg").addEventListener("change", (e) => { uiState.mfg = e.target.value; uiState.selectedY0 = null; renderAll(); });
+  $("filter-segment").addEventListener("change", (e) => { uiState.segment = e.target.value; uiState.selectedY0 = null; renderAll(); });
+  $("filter-status").addEventListener("change", (e) => { uiState.status = e.target.value; uiState.selectedY0 = null; renderAll(); });
+  $("filter-source").addEventListener("change", (e) => { uiState.source = e.target.value; uiState.selectedY0 = null; renderAll(); });
+  $("filter-seats").addEventListener("input", (e) => { uiState.minSeats = Math.max(0, Number(e.target.value) || 0); uiState.selectedY0 = null; renderAll(); });
+  $("filter-range").addEventListener("input", (e) => { uiState.minRange = Math.max(0, Number(e.target.value) || 0); uiState.selectedY0 = null; renderAll(); });
+
+  $("btn-clear-era").addEventListener("click", () => { uiState.eraId = "all"; uiState.selectedY0 = null; renderAll(); });
+  $("btn-clear-year").addEventListener("click", () => { uiState.selectedY0 = null; renderLedger(); });
 
   $("btn-reset").addEventListener("click", () => {
     uiState.search = "";
@@ -556,6 +741,8 @@ function bindEvents() {
     uiState.segment = "all";
     uiState.status = "all";
     uiState.source = "all";
+    uiState.eraId = "all";
+    uiState.selectedY0 = null;
     uiState.minSeats = 0;
     uiState.minRange = 0;
     uiState.sortKey = "unlockY0";

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.6 — "Chronicle & Brass" UI redesign
+
+- Completely redesigned the dedicated **Ages of Aviation** window with an original aviation-museum & brass-chronometer aesthetic (midnight ink, blueprint hairlines, brushed brass accents, serif display typography, monospace tabular readouts) — distinct from CoPilot.
+- Added a **Chronometer Top Bar** with live Era Year dial, **interactive horizontal Era Scrubber Ribbon** with clickable aviation ages and a live `NOW` needle, and folder-style tabs: **01 Ledger** (two-column clickable Unlock Year rail + full sortable table), **02 Chronology** (vertical brass-rail museum timeline with era banners & aircraft plaques), **03 Showroom** (currently available aircraft grouped by segment), and **04 Era Curve** (SVG cumulative unlock curve + releases-per-year density histogram + Segment Arrival Matrix).
+
 ## v1.1.5 — Dedicated Ages of Aviation window & full custom Web UI
 
 - Added a custom HTML/CSS/SVG **Ages of Aviation** window (`ui/ui.json` + `ui/timeline/`) with its own named sidebar button and `clock` icon — no longer buried under "Mod panels".
