@@ -1,0 +1,11 @@
+{
+  "icon": "clock",
+  "windows": [
+    {
+      "id": "ages-timeline",
+      "title": "Ages of Aviation",
+      "entry": "ui/timeline/index.html",
+      "size": "large"
+    }
+  ]
+}

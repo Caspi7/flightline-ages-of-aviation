@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.5 — Dedicated Ages of Aviation window & full custom Web UI
+
+- Added a custom HTML/CSS/SVG **Ages of Aviation** window (`ui/ui.json` + `ui/timeline/`) with its own named sidebar button and `clock` icon — no longer buried under "Mod panels".
+- Built a rich cockpit-styled UI featuring a custom SVG hero banner, progress bar, live KPI cards (`Game Year`, `Available`, `Locked`, `Next Unlock`), pill tabs (**Full Timeline**, **Upcoming**, **Available**, **Retired**, **Roadmap**), instant search, multi-column filters (`Manufacturer`, `Segment`, `Status`, `Pack`, `Min Seats`, `Min Range`), clickable sortable column headers, milestone cards grouped by unlock year, and a live SVG cumulative unlock curve chart.
+- Shows **every aircraft (all 249 vanilla / up to 377 with Hangar Expansion)** with zero row cap and 0-indexed elapsed unlock years (`Y0`, `Y1`, ...).
+
 ## v1.1.4 — Version bump
 
 - Bumped version to `v1.1.4` for release.
