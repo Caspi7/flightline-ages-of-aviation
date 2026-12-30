@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.19 — Scale base build & upgrade costs by era
+
+- Added `cost.base_build` to `ERA_COST_CURVES` in `scripts/engine.lua` and `ui/timeline/app.js` (`0.35×` in 1935 → `0.44×` in 1950 → `0.52×` in 1958 → `1.00×` by 2030, matching `cost.base_upkeep`) so opening and upgrading bases and lounges scales down smoothly in early eras.
+- Updated `era_cost_scaling` setting description in `mod.json` and live curve table in the **`05 Guide`** tab.
+
 ## v1.1.18 — Curb early-game rival bot used-jet grabs & order spikes
 
 - Added `tuning/bots.json` (uses existing `tuning` permission):

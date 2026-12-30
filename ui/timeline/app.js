@@ -115,6 +115,7 @@ const ERA_COST_CURVES = {
   "airport.passenger_charges": { label: "Passenger Charges", points: [[1935, 0.30], [1950, 0.40], [1958, 0.48], [1972, 0.61], [1990, 0.76], [2010, 0.90], [2030, 1.0]] },
   "fuel.price": { label: "Fuel Price", points: [[1935, 0.60], [1950, 0.67], [1958, 0.72], [1972, 0.80], [1990, 0.88], [2010, 0.95], [2030, 1.0]] },
   "cost.base_upkeep": { label: "Base Upkeep", points: [[1935, 0.35], [1950, 0.44], [1958, 0.52], [1972, 0.64], [1990, 0.78], [2010, 0.91], [2030, 1.0]] },
+  "cost.base_build": { label: "Base Build & Upgrades", points: [[1935, 0.35], [1950, 0.44], [1958, 0.52], [1972, 0.64], [1990, 0.78], [2010, 0.91], [2030, 1.0]] },
 };
 
 function computeContinuousEffectiveYear(week, startYear, pace, endYear) {
