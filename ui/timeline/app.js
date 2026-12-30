@@ -817,15 +817,13 @@ function renderGuide() {
 
       <div class="guide-card">
         <h3>Custom Founding Scenarios</h3>
-        <p>Five purpose-built cards appear in <em>Choose Starting Scenario</em> alongside vanilla's defaults:</p>
+        <p>Three purpose-built cards appear in <em>Choose Starting Scenario</em> alongside vanilla's 7 defaults (10 total):</p>
         <table class="guide-table">
           <thead><tr><th>Scenario</th><th class="num">Cash</th><th class="num">Loan</th><th>Fleet</th></tr></thead>
           <tbody>
             <tr><td>Airmail Barnstormer</td><td class="num">$1.5M</td><td class="num">—</td><td>1× leased Trimotor</td></tr>
             <tr><td>Regional Propliner</td><td class="num">$3.5M</td><td class="num">$1.5M</td><td>2× owned DC-3</td></tr>
-            <tr><td>Blank Ledger (Strict)</td><td class="num">$4.0M</td><td class="num">—</td><td>None</td></tr>
             <tr><td>Postwar Flag Carrier</td><td class="num">$8.0M</td><td class="num">$4.0M</td><td>2× owned DC-4</td></tr>
-            <tr><td>Jet Age Syndicate</td><td class="num">$18.0M</td><td class="num">$10.0M</td><td>2× owned CV-240</td></tr>
           </tbody>
         </table>
       </div>

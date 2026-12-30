@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.16 — Trim custom scenarios to 3 so all show alongside vanilla's 7
+
+- Trimmed `scenarios/ages_of_aviation.json` from 5 cards to the 3 most distinct tiers (**Airmail Barnstormer**, **Regional Propliner**, **Postwar Flag Carrier**) so all 3 always appear within Flightline's 10-card limit alongside the 7 built-in scenarios.
+- Updated the **Custom Founding Scenarios** table in the **`05 Guide`** tab to match.
+
 ## v1.1.15 — Smooth weekly cost scaling & in-app Mechanics Guide tab
 
 - Switched era operating cost formulas to **continuous week-by-week interpolation** across `1935–2030` that automatically adapts to the player's **Starting Era** and **Campaign Pace** (`Arcade 20y` / `Casual 40y` / `Standard 60y` / `Realistic 1:1`) — zero sudden cost jumps.

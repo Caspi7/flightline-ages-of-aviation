@@ -45,18 +45,6 @@
       }
     },
     {
-      "id": "aoa_blank_ledger_strict",
-      "title": "Blank Ledger (Strict)",
-      "story": "No free fleet and no $48M windfall. Buy or lease your own starter propliners with $4M and earn every tail number from ticket sales.",
-      "pressure": "Starts with zero aircraft — choose carefully.",
-      "cardColor": "slate",
-      "fixedCash": 4000000,
-      "baseLevel": 1,
-      "lounge": false,
-      "reputation": 0.48,
-      "creditScore": 50
-    },
-    {
       "id": "aoa_postwar_flag_carrier",
       "title": "Postwar Flag Carrier",
       "story": "Two long-range DC-4s and restrained postwar backing — enough for trunk routes while keeping real financial tension ahead of the Jet Age.",
@@ -77,28 +65,6 @@
         "age": "midlife",
         "units": 2,
         "models": ["dc4_dugald_dg4"],
-        "classPreference": ["turboprop", "narrowbody"]
-      }
-    },
-    {
-      "id": "aoa_jet_age_syndicate",
-      "title": "Jet Age Syndicate",
-      "story": "Balanced capital for a 1958 Jet Dawn start or ambitious expansion — prepare for early 707 and DC-8 orders without vanilla's $155M excess.",
-      "pressure": "$10M credit line at 9.5% — jets must earn their keep.",
-      "cardColor": "#5b3e5a",
-      "fixedCash": 18000000,
-      "fixedLoan": 10000000,
-      "annualRateBps": 950,
-      "tenorWeeks": 364,
-      "baseLevel": 2,
-      "lounge": false,
-      "reputation": 0.54,
-      "creditScore": 58,
-      "fleet": {
-        "ownership": "owned",
-        "age": "serviceable",
-        "units": 2,
-        "models": ["cvlp_conyers_240"],
         "classPreference": ["turboprop", "narrowbody"]
       }
     }
