@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.13 — Ensure vanilla starting cash deduction persists on week 1
+
+- Added a one-time `week_start` verification pass (`ensure_vanilla_cash_applied`) and before/after balance logging in `scripts/engine.lua` in case Flightline refreshes or resets the founding balance after `headquarters_founded`.
+
 ## v1.1.12 — Auto-rebalance vanilla starting scenarios (cash & loans)
 
 - Added `rebalance_vanilla_cash` setting (default `true`, uses Flightline's `player-airline` permission) that automatically scales down starting cash and startup loans once per world when a **vanilla** scenario is chosen in early eras (`1935`: 8% / $1.5M–$3M; `1950`: 12% / $3M–$6M; `1958`: 25% / $6M–$14M; `1980`: unchanged).

@@ -32,6 +32,7 @@ game.on("migrate", function(e)
 end)
 
 game.on("week_start", function()
+  engine.ensure_vanilla_cash_applied()
   local current_year = game.year()
   if game.state.last_year == current_year then
     return

@@ -935,13 +935,14 @@ function M.maybe_rebalance_vanilla_cash()
   local deduct = math.floor(balance - target_cash)
   local ratio = target_cash / balance
 
+  local ok_charge, why_charge = false, "charge_unavailable"
   if game and game.player and type(game.player.charge) == "function" and deduct > 0 then
-    local ok, why = game.player.charge(deduct, "Ages of Aviation: era-scaled starting cash (" .. tostring(settings.starting_era) .. ")")
-    if not ok then
+    ok_charge, why_charge = game.player.charge(deduct, "Ages of Aviation: era-scaled starting cash (" .. tostring(settings.starting_era) .. ")")
+    if not ok_charge then
       if game.log then
-        game.log("Could not adjust vanilla starting cash: " .. tostring(why))
+        game.log("Could not adjust vanilla starting cash: " .. tostring(why_charge))
       end
-      return false, tostring(why)
+      return false, tostring(why_charge)
     end
   else
     return false, "charge_unavailable"
@@ -967,11 +968,51 @@ function M.maybe_rebalance_vanilla_cash()
   state.aoa_cash_adjusted = true
   state.aoa_adjusted_scenario = scenario_id
   state.aoa_adjusted_deducted = deduct
+  state.aoa_adjusted_target = target_cash
 
   if game and game.log then
-    game.log(string.format("Adjusted vanilla scenario '%s' for era %s: deducted $%d (ratio %.2f)", scenario_id, tostring(settings.starting_era), deduct, ratio))
+    local after_player = find_player_airline()
+    local after_bal = after_player and after_player.balance or "unknown"
+    game.log(string.format(
+      "Adjusted vanilla scenario '%s' for era %s: before=$%d deducted=$%d target=$%d after=$%s (ratio %.2f)",
+      scenario_id, tostring(settings.starting_era), balance, deduct, target_cash, tostring(after_bal), ratio
+    ))
   end
   return true, deduct
+end
+
+--- Safety pass on week 1 in case Flightline overwrote the founding balance after headquarters_founded.
+function M.ensure_vanilla_cash_applied()
+  local state = M.ensure_state()
+  if not state.aoa_cash_adjusted or not state.aoa_adjusted_target then
+    return false
+  end
+  if state.aoa_cash_verified then
+    return false
+  end
+  local settings = M.get_settings()
+  if not settings.rebalance_vanilla_cash then
+    state.aoa_cash_verified = true
+    return false
+  end
+  local player = find_player_airline()
+  if not player or type(player.balance) ~= "number" then
+    return false
+  end
+  local target = tonumber(state.aoa_adjusted_target) or 0
+  if target > 0 and player.balance > target * 1.5 and (game.year() or 1) == 1 then
+    local deduct = math.floor(player.balance - target)
+    if deduct > 0 and game and game.player and type(game.player.charge) == "function" then
+      local ok, why = game.player.charge(deduct, "Ages of Aviation: era-scaled starting cash (" .. tostring(settings.starting_era) .. ")")
+      if ok and game.log then
+        game.log(string.format("Re-applied vanilla cash adjustment on week start: deducted $%d (target $%d)", deduct, target))
+      elseif not ok and game.log then
+        game.log("Could not re-apply vanilla cash adjustment: " .. tostring(why))
+      end
+    end
+  end
+  state.aoa_cash_verified = true
+  return true
 end
 
 function M.migrate(previous_version, version)
