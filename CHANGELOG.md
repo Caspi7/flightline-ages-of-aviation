@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.4 — Version bump
+
+- Bumped version to `v1.1.4` for release.
+
 ## v1.1.3 — Fix truncated Mod Settings labels & extend campaign paces
 
 - Shortened `Campaign Pace` (`Arcade`, `Casual`, `Standard`, `Realistic`) and `Starting Era` (`1935`, `1950`, `1958`, `1980`) pill labels in `mod.json` so they no longer clip with ellipses in Flightline's Mod Settings UI, and moved the full year/era explanations into each setting's description.
