@@ -4,15 +4,15 @@
 local M = {}
 
 M.PACE_YEARS = {
-  arcade = 15,
-  casual = 30,
-  standard = 50,
+  arcade = 20,
+  casual = 40,
+  standard = 60,
 }
 
 M.PACE_LABELS = {
-  arcade = "Arcade (~15y)",
-  casual = "Casual (~30y)",
-  standard = "Standard (~50y)",
+  arcade = "Arcade (~20y)",
+  casual = "Casual (~40y)",
+  standard = "Standard (~60y)",
   realistic = "Realistic (1:1)",
 }
 
@@ -70,6 +70,7 @@ local VALID_VIEWS = {
   upcoming = true,
   active = true,
   retired = true,
+  all = true,
 }
 
 local VALID_SEGMENTS = {
@@ -266,7 +267,7 @@ function M.compute_effective_year(game_year, start_year, pace, end_year)
     return math.floor(start_year + (game_year - 1))
   end
   local span = math.max(1, end_year - start_year)
-  local target_years = M.PACE_YEARS[pace] or 30
+  local target_years = M.PACE_YEARS[pace] or 40
   local step = math.max(1.0, span / math.max(1, target_years - 1))
   return math.floor(start_year + (game_year - 1) * step + 1e-6)
 end
@@ -281,7 +282,7 @@ function M.compute_unlock_game_year(intro_year, start_year, pace, end_year)
   if pace == "realistic" then
     return 1 + math.ceil(intro_year - start_year)
   end
-  local target_years = M.PACE_YEARS[pace] or 30
+  local target_years = M.PACE_YEARS[pace] or 40
   local span = math.max(1, end_year - start_year)
   local step = math.max(1.0, span / math.max(1, target_years - 1))
   return 1 + math.ceil((intro_year - start_year) / step - 1e-9)

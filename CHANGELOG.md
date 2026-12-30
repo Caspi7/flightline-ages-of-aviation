@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.3 — Fix truncated Mod Settings labels & extend campaign paces
+
+- Shortened `Campaign Pace` (`Arcade`, `Casual`, `Standard`, `Realistic`) and `Starting Era` (`1935`, `1950`, `1958`, `1980`) pill labels in `mod.json` so they no longer clip with ellipses in Flightline's Mod Settings UI, and moved the full year/era explanations into each setting's description.
+- Extended scaled campaign paces from `15 / 30 / 50` to `20 / 40 / 60` game years (`arcade = 20`, `casual = 40`, `standard = 60`), with `realistic` remaining 1:1 (`~80` years from 1950 to 2030).
+- Upgraded the **Ages of Aviation — Timeline** Mod Panel UI: added `Next Unlock` KPI stat, status badge row (`Pace`, `Start Era`, `Retirement`, `Hangar Expansion`), a new **`Full Timeline (All)`** view, `ETA` / `Status` columns, next-batch summary, `Prev` / `Next` pagination (200 rows/page, the Flightline SDK maximum), and interactive **filter & sort controls** (`Manufacturer`, `Segment`, `Min Seats`, `Min Range (km)`, `Sort by`, `Order`, and `Reset Filters`).
+
 ## v1.1.2 - Workshop cover redesign
 
 - Replaced the cover with a Blender aircraft render in the shared visual style of the Flightline mod collection.

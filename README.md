@@ -1,4 +1,4 @@
-# Ages of Aviation: Chronological Aircraft Unlocks (v1.1.2) — Flightline: Airline Sim Mod
+# Ages of Aviation: Chronological Aircraft Unlocks (v1.1.3) — Flightline: Airline Sim Mod
 
 Adds chronological, year-by-year aircraft unlocks for all **249 built-in Flightline aircraft** (plus native auto-detected support for **Caspi7's Hangar Expansion Part 1 & Part 2**, up to **377 aircraft through 2035**) based on Flightline's native in-game year system (`game.year()`), without adding any new aircraft models itself.
 
@@ -9,10 +9,10 @@ Adds chronological, year-by-year aircraft unlocks for all **249 built-in Flightl
 
 - **Chronological Unlock Schedule**: Covers all 249 built-in aircraft from classic 1930s propliners through modern airliners and near-future concepts (~2030).
 - **Flexible Campaign Paces (`timeline_pace`)**: Choose from 4 paces:
-  - `arcade`: ~15 game years
-  - `casual`: ~30 game years (default)
-  - `standard`: ~50 game years
-  - `realistic`: 1:1 real-world years
+  - `arcade`: ~20 game years
+  - `casual`: ~40 game years (default)
+  - `standard`: ~60 game years
+  - `realistic`: 1:1 real-world years (~80 years from 1950)
 - **Starting Eras (`starting_era`)**: Pick your starting point:
   - `1935`: Dawn of Aviation
   - `1950`: Classic Propliner Era (default)

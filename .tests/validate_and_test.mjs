@@ -297,7 +297,7 @@ function H.year(n) H.week=1+(n-1)*52; H.fire('week_start') end
 function H.effective(n)
   local start=tonumber(H.settings.starting_era)
   if H.settings.timeline_pace=='realistic' then return start+n-1 end
-  local target=({arcade=15,casual=30,standard=50})[H.settings.timeline_pace]
+  local target=({arcade=20,casual=40,standard=60})[H.settings.timeline_pace]
   return math.floor(start+(n-1)*math.max(1,(2030-start)/(target-1))+0.000001)
 end
 function H.by_key()
@@ -400,7 +400,8 @@ test('timeline executes in sandbox and has exact 249-key coverage and valid date
   for i=2,#order do check(H.entries[order[i-1]].intro<H.entries[order[i]].intro,'chronological spot-check: '..order[i-1]..' < '..order[i]) end
 `));
 for (const era of ['1935','1950','1958','1980']) for (const pace of ['arcade','casual','standard','realistic']) {
-  const target={arcade:15,casual:30,standard:50,realistic:1+2030-Number(era)}[pace];
+  const realisticTarget=1+2030-Number(era);
+  const target=pace==='realistic'?realisticTarget:Math.min({arcade:20,casual:40,standard:60}[pace],realisticTarget);
   test('full progression, no midyear churn, reload: '+era+'/'+pace+' (target year '+target+')',()=>runtime(String.raw`
     H.load_main(); H.fire('game_started'); H.expect_catalog(1,false)
     local initial_news=#H.news
@@ -611,9 +612,9 @@ test('hangar_expansion_timeline.lua covers all 128 Hangar Expansion aircraft and
   eq(by['ef1_ju52_3m'].catalog_active, true, 'ef1_ju52_3m should be active in 1950')
   eq(by['ef2_comac_c939'].catalog_active, false, 'ef2_comac_c939 should be locked in 1950')
 
-  -- Advance to Year 15 in arcade mode: dynamic horizon (2035) must unlock all 377 aircraft including 2035 C939.
-  H.year(15)
-  eq(by['ef2_comac_c939'].catalog_active, true, 'ef2_comac_c939 should unlock by Year 15 in arcade mode')
+  -- Advance to Year 20 in arcade mode: dynamic horizon (2035) must unlock all 377 aircraft including 2035 C939.
+  H.year(20)
+  eq(by['ef2_comac_c939'].catalog_active, true, 'ef2_comac_c939 should unlock by Year 20 in arcade mode')
 
   -- Verify Timeline Mod Panel renders Hangar Expansion badge cleanly.
   local tree = H.render('ages_of_aviation_timeline')

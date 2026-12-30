@@ -2,9 +2,9 @@
   "manifestVersion": 1,
   "id": "ages-of-aviation",
   "name": "Ages of Aviation: Chronological Aircraft Unlocks",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "author": "Caspi7",
-  "description": "Experience aviation history chronologically! Unlocks all 249 built-in aircraft era by era from 1935 piston propliners through the Jet Age to 2030, plus native integration for Hangar Expansion Part 1 (Classics) and Part 2 (Modern & Next-Gen) for up to 377 scheduled aircraft through 2035. Features 4 campaign paces (Arcade 15y, Casual 30y, Standard 50y, Realistic 1:1), 4 starting eras (1935, 1950, 1958, 1980), optional production retirement with segment protection, smart weekly newspaper announcements, and a live Timeline Mod Panel. Fully compatible with Real-World Aircraft & Manufacturer Names and other aircraft mods.",
+  "description": "Experience aviation history chronologically! Unlocks all 249 built-in aircraft era by era from 1935 piston propliners through the Jet Age to 2030, plus native integration for Hangar Expansion Part 1 (Classics) and Part 2 (Modern & Next-Gen) for up to 377 scheduled aircraft through 2035. Features 4 campaign paces (Arcade 20y, Casual 40y, Standard 60y, Realistic 1:1 / ~80y), 4 starting eras (1935, 1950, 1958, 1980), optional production retirement with segment protection, smart weekly newspaper announcements, and a live Timeline Mod Panel. Fully compatible with Real-World Aircraft & Manufacturer Names and other aircraft mods.",
   "loadOrder": 200,
   "loadAfter": [
     "hangar-expansion-classics",
@@ -27,25 +27,25 @@
       "key": "timeline_pace",
       "type": "enum",
       "label": "Campaign Pace",
-      "description": "How fast real-world aviation eras progress across game years.",
+      "description": "How fast aviation eras progress across game years. Arcade (~20y), Casual (~40y), Standard (~60y), Realistic (1:1 real-world years, ~80y from 1950).",
       "scope": "in-world",
       "default": "casual",
       "options": [
         {
           "value": "arcade",
-          "label": "Arcade (~15 game years)"
+          "label": "Arcade"
         },
         {
           "value": "casual",
-          "label": "Casual (~30 game years)"
+          "label": "Casual"
         },
         {
           "value": "standard",
-          "label": "Standard (~50 game years)"
+          "label": "Standard"
         },
         {
           "value": "realistic",
-          "label": "Realistic (1:1 real-world years)"
+          "label": "Realistic"
         }
       ]
     },
@@ -53,25 +53,25 @@
       "key": "starting_era",
       "type": "enum",
       "label": "Starting Era",
-      "description": "Historical aviation year active at Game Year 1.",
+      "description": "Historical aviation year active at Game Year 1. 1935: Dawn of Aviation · 1950: Classic Propliner Era · 1958: Dawn of the Jet Age · 1980: Modern Classics.",
       "scope": "in-world",
       "default": "1950",
       "options": [
         {
           "value": "1935",
-          "label": "1935 — Dawn of Aviation"
+          "label": "1935"
         },
         {
           "value": "1950",
-          "label": "1950 — Classic Propliner Era"
+          "label": "1950"
         },
         {
           "value": "1958",
-          "label": "1958 — Dawn of the Jet Age"
+          "label": "1958"
         },
         {
           "value": "1980",
-          "label": "1980 — Modern Classics"
+          "label": "1980"
         }
       ]
     },
