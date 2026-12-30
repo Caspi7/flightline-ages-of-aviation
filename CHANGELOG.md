@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.23 — Scale aircraft lease rates by era
+
+- Added `aircraft.lease_rate` to `ERA_COST_CURVES` in `scripts/engine.lua` and `ui/timeline/app.js` (`0.50×` in 1935 → `0.58×` in 1950 → `0.64×` in 1958 → `0.73×` in 1972 → `0.84×` in 1990 → `0.93×` in 2010 → `1.00×` by 2030) so new and renewed lease rents scale down smoothly at checkout in early eras.
+
 ## v1.1.22 — Automatic era-scaled cabin surcharge rebate on factory orders
 
 - Hooked `aircraft_ordered` in `scripts/main.lua` to call `engine.maybe_rebate_cabin_surcharge(e)`:
