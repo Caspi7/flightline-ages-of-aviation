@@ -142,6 +142,19 @@ async function loadGameData() {
       if (m && m.seedKey) liveMap.set(m.seedKey, m);
     }
 
+    // Auto-detect whether Real-World Names mod is active by checking live active models.
+    let realHits = 0;
+    let vanillaHits = 0;
+    for (const [seedKey, live] of liveMap.entries()) {
+      const entry = TIMELINE_DATA[seedKey];
+      if (!entry || entry.pack || !entry.realName) continue;
+      if (live.name === entry.realName && entry.realName !== entry.name) realHits++;
+      else if (live.manufacturer === entry.realManufacturer && entry.realManufacturer !== entry.manufacturer) realHits++;
+      else if (live.name === entry.name && entry.realName !== entry.name) vanillaHits++;
+      else if (live.manufacturer === entry.manufacturer && entry.realManufacturer !== entry.manufacturer) vanillaHits++;
+    }
+    const useRealNames = realHits > 0 && realHits >= vanillaHits;
+
     const hasHEClassics = catalog.some((m) => TIMELINE_DATA[m.seedKey]?.pack === "classics");
     const hasHEModern = catalog.some((m) => TIMELINE_DATA[m.seedKey]?.pack === "modern");
 
@@ -207,10 +220,13 @@ async function loadGameData() {
       const eraObj = eraForYear(entry.intro);
       const eta = status === "upcoming" ? Math.max(0, unlockGameYr - gameYear) : status === "active" ? 0 : -1;
 
+      const fallbackName = useRealNames ? (entry.realName || entry.name || seedKey) : (entry.name || seedKey);
+      const fallbackMfg = useRealNames ? (entry.realManufacturer || entry.manufacturer || "") : (entry.manufacturer || "");
+
       models.push({
         seedKey,
-        name: (live && live.name) || entry.name || seedKey,
-        manufacturer: (live && live.manufacturer) || entry.manufacturer || "",
+        name: (live && live.name) || fallbackName,
+        manufacturer: (live && live.manufacturer) || fallbackMfg,
         seats,
         rangeKm,
         speed,

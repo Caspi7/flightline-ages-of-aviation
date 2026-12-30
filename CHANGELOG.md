@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.9 — Auto-detect Real-World Names vs. Vanilla names consistently
+
+- Stored both vanilla fictional (`name`, `manufacturer`) and real-world (`realName`, `realManufacturer`) pairs in `ui/timeline/timeline_data.js` so locked aircraft never mix real model names with fictional manufacturers (e.g., `Embraer E175-E2` + `Embrasil`).
+- Auto-detects whether **Real-World Aircraft & Manufacturer Names** is active in the save and uses real names for all aircraft & manufacturers when installed, or pure vanilla names when not.
+
 ## v1.1.8 — Fix unreadable dark text, show all locked aircraft, remove Next Release card
 
 - Fixed low-contrast dark text caused by Flightline's `useGameTheme()` injecting shadcn's dark `--muted` background token; renamed all panel tokens to `--aoa-*` with crisp ivory/silver contrast.
