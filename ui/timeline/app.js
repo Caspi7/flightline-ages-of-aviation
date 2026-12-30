@@ -109,13 +109,14 @@ function eraForYear(year) {
 }
 
 const ERA_COST_CURVES = {
-  "cost.crew": { label: "Crew / Staff", points: [[1935, 0.35], [1950, 0.44], [1958, 0.52], [1972, 0.64], [1990, 0.78], [2010, 0.91], [2030, 1.0]] },
-  "cost.maintenance": { label: "Maintenance", points: [[1935, 0.45], [1950, 0.53], [1958, 0.60], [1972, 0.70], [1990, 0.82], [2010, 0.93], [2030, 1.0]] },
-  "airport.movement_fees": { label: "Airport & ATC Fees", points: [[1935, 0.30], [1950, 0.40], [1958, 0.48], [1972, 0.61], [1990, 0.76], [2010, 0.90], [2030, 1.0]] },
-  "airport.passenger_charges": { label: "Passenger Charges", points: [[1935, 0.30], [1950, 0.40], [1958, 0.48], [1972, 0.61], [1990, 0.76], [2010, 0.90], [2030, 1.0]] },
-  "fuel.price": { label: "Fuel Price", points: [[1935, 0.60], [1950, 0.67], [1958, 0.72], [1972, 0.80], [1990, 0.88], [2010, 0.95], [2030, 1.0]] },
-  "cost.base_upkeep": { label: "Base Upkeep", points: [[1935, 0.35], [1950, 0.44], [1958, 0.52], [1972, 0.64], [1990, 0.78], [2010, 0.91], [2030, 1.0]] },
-  "cost.base_build": { label: "Base Build & Upgrades", points: [[1935, 0.35], [1950, 0.44], [1958, 0.52], [1972, 0.64], [1990, 0.78], [2010, 0.91], [2030, 1.0]] },
+  "cost.crew": { label: "Crew / Staff", points: [[1935, 0.42], [1950, 0.50], [1958, 0.57], [1972, 0.68], [1990, 0.81], [2010, 0.92], [2030, 1.0]] },
+  "cost.maintenance": { label: "Maintenance", points: [[1935, 0.52], [1950, 0.59], [1958, 0.65], [1972, 0.74], [1990, 0.85], [2010, 0.94], [2030, 1.0]] },
+  "airport.movement_fees": { label: "Airport & ATC Fees", points: [[1935, 0.38], [1950, 0.47], [1958, 0.54], [1972, 0.66], [1990, 0.80], [2010, 0.91], [2030, 1.0]] },
+  "airport.passenger_charges": { label: "Passenger Charges", points: [[1935, 0.38], [1950, 0.47], [1958, 0.54], [1972, 0.66], [1990, 0.80], [2010, 0.91], [2030, 1.0]] },
+  "fuel.price": { label: "Fuel Price", points: [[1935, 0.65], [1950, 0.72], [1958, 0.76], [1972, 0.83], [1990, 0.90], [2010, 0.96], [2030, 1.0]] },
+  "cost.base_upkeep": { label: "Base Upkeep", points: [[1935, 0.42], [1950, 0.50], [1958, 0.57], [1972, 0.68], [1990, 0.81], [2010, 0.92], [2030, 1.0]] },
+  "cost.base_build": { label: "Base Build & Upgrades", points: [[1935, 0.42], [1950, 0.50], [1958, 0.57], [1972, 0.68], [1990, 0.81], [2010, 0.92], [2030, 1.0]] },
+  "demand.passengers": { label: "Passenger Demand", points: [[1935, 0.50], [1950, 0.65], [1958, 0.74], [1972, 0.88], [1990, 1.07], [2010, 1.29], [2030, 1.50]] },
 };
 
 function computeContinuousEffectiveYear(week, startYear, pace, endYear) {

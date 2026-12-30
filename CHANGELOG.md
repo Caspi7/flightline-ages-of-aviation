@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.20 — Add era-scaled passenger demand (0.5x–1.5x) & raise early cost multipliers
+
+- Added `demand.passengers` to `ERA_COST_CURVES` in `scripts/engine.lua` and `ui/timeline/app.js`, smoothly interpolating from **`0.50×`** in 1935 through **`0.65×`** (1950), **`0.74×`** (1958), **`0.88×`** (1972), **`1.07×`** (1990), **`1.29×`** (2010) to **`1.50×`** by 2030.
+- Slightly increased early-era operating & base cost multipliers (~+5–8 percentage points in 1935–1958, tapering to `1.00×` by 2030):
+  - `cost.crew` / `cost.base_upkeep` / `cost.base_build`: `0.35×` → `0.42×` (1935)
+  - `cost.maintenance`: `0.45×` → `0.52×` (1935)
+  - `airport.movement_fees` / `airport.passenger_charges`: `0.30×` → `0.38×` (1935)
+  - `fuel.price`: `0.60×` → `0.65×` (1935)
+- Renamed `era_cost_scaling` label in `mod.json` to **Era-Scaled Economy** (kept setting key unchanged for save compatibility).
+
 ## v1.1.19 — Scale base build & upgrade costs by era
 
 - Added `cost.base_build` to `ERA_COST_CURVES` in `scripts/engine.lua` and `ui/timeline/app.js` (`0.35×` in 1935 → `0.44×` in 1950 → `0.52×` in 1958 → `1.00×` by 2030, matching `cost.base_upkeep`) so opening and upgrading bases and lounges scales down smoothly in early eras.
