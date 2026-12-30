@@ -138,11 +138,42 @@ function interpCurve(points, year) {
   return points[points.length - 1][1];
 }
 
+function unwrapSettings(raw) {
+  if (!raw || typeof raw !== "object") return {};
+  if (Array.isArray(raw)) {
+    const out = {};
+    for (const item of raw) {
+      if (item && typeof item.key === "string" && "value" in item) out[item.key] = item.value;
+    }
+    return out;
+  }
+  for (const wrapper of ["settings", "values", "data", "ages-of-aviation"]) {
+    const inner = raw[wrapper];
+    if (inner && typeof inner === "object" && !Array.isArray(inner) && Object.keys(inner).length > 0) {
+      return inner;
+    }
+  }
+  return raw;
+}
+
 function readSetting(settings, key, fallback) {
   if (!settings || typeof settings !== "object") return fallback;
-  if (settings[key] !== undefined) return settings[key];
+  if (settings[key] !== undefined && settings[key] !== null) return settings[key];
   const prefixed = `ages-of-aviation:${key}`;
-  if (settings[prefixed] !== undefined) return settings[prefixed];
+  if (settings[prefixed] !== undefined && settings[prefixed] !== null) return settings[prefixed];
+  const dotted = `ages-of-aviation.${key}`;
+  if (settings[dotted] !== undefined && settings[dotted] !== null) return settings[dotted];
+  return fallback;
+}
+
+function toBool(value, fallback) {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const lower = value.trim().toLowerCase();
+    if (lower === "true" || lower === "1") return true;
+    if (lower === "false" || lower === "0") return false;
+  }
+  if (typeof value === "number") return value !== 0;
   return fallback;
 }
 
@@ -156,15 +187,15 @@ async function loadGameData() {
 
     const week = Math.max(1, Number(weekRes?.week || 1));
     const gameYear = Math.floor((week - 1) / 52) + 1;
-    const settings = settingsRes || {};
+    const settings = unwrapSettings(settingsRes);
 
-    const pace = String(readSetting(settings, "timeline_pace", "casual"));
+    const pace = String(readSetting(settings, "timeline_pace", "casual")).trim().toLowerCase();
     const startYear = Number(readSetting(settings, "starting_era", 1950)) || 1950;
-    const enableRetirement = Boolean(readSetting(settings, "enable_retirement", false));
-    const unlockAll = Boolean(readSetting(settings, "unlock_all", false));
-    const manageHE = readSetting(settings, "manage_hangar_expansion", true) !== false;
-    const eraCostScaling = readSetting(settings, "era_cost_scaling", true) !== false;
-    const rebalanceVanillaCash = readSetting(settings, "rebalance_vanilla_cash", true) !== false;
+    const enableRetirement = toBool(readSetting(settings, "enable_retirement", false), false);
+    const unlockAll = toBool(readSetting(settings, "unlock_all", false), false);
+    const manageHE = toBool(readSetting(settings, "manage_hangar_expansion", true), true);
+    const eraCostScaling = toBool(readSetting(settings, "era_cost_scaling", true), true);
+    const rebalanceVanillaCash = toBool(readSetting(settings, "rebalance_vanilla_cash", true), true);
 
     const validPace = PACE_YEARS[pace] || pace === "realistic" ? pace : "casual";
     const catalog = Array.isArray(catalogRes) ? catalogRes : [];

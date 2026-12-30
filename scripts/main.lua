@@ -20,6 +20,12 @@ game.on("headquarters_founded", function()
 end)
 
 game.on("game_loaded", function()
+  local s = engine.get_settings()
+  if game and game.log then
+    game.log(string.format("Loaded settings: pace=%s era=%s retirement=%s he=%s economy=%s",
+      tostring(s.timeline_pace), tostring(s.starting_era), tostring(s.enable_retirement),
+      tostring(s.manage_hangar_expansion), tostring(s.era_cost_scaling)))
+  end
   engine.reconcile({
     announce = false,
     is_initial = false,

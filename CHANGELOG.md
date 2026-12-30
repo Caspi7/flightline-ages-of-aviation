@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.21 — Fix Web UI settings unwrapping & stringified booleans
+
+- Added `unwrapSettings()` and `toBool()` in `ui/timeline/app.js` so the **Ages of Aviation** window handles wrapped `flightline.read("settings")` payloads (`settings`/`values`/`data`/mod-id/array), trims/lowercases `timeline_pace`, and correctly parses stringified booleans (`"false"` / `"true"`).
+- Added a one-line `game_loaded` settings log in `scripts/main.lua` (`pace`, `era`, `retirement`, `he`, `economy`) for easier verification in `mod-logs/ages-of-aviation.log`.
+
 ## v1.1.20 — Add era-scaled passenger demand (0.5x–1.5x) & raise early cost multipliers
 
 - Added `demand.passengers` to `ERA_COST_CURVES` in `scripts/engine.lua` and `ui/timeline/app.js`, smoothly interpolating from **`0.50×`** in 1935 through **`0.65×`** (1950), **`0.74×`** (1958), **`0.88×`** (1972), **`1.07×`** (1990), **`1.29×`** (2010) to **`1.50×`** by 2030.
