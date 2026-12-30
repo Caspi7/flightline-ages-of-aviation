@@ -19,6 +19,10 @@ game.on("headquarters_founded", function()
   engine.maybe_rebalance_vanilla_cash()
 end)
 
+game.on("aircraft_ordered", function(e)
+  engine.maybe_rebate_cabin_surcharge(e)
+end)
+
 game.on("game_loaded", function()
   local s = engine.get_settings()
   if game and game.log then

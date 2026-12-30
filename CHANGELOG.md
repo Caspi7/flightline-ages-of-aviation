@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.1.22 — Automatic era-scaled cabin surcharge rebate on factory orders
+
+- Hooked `aircraft_ordered` in `scripts/main.lua` to call `engine.maybe_rebate_cabin_surcharge(e)`:
+  - Compares `order.purchase_price` against catalog `model.price`. If a cabin/upgrade surcharge is present (`purchase_price > model.price`), rebates `surcharge × (1 - cost.base_build_mult)` — **`58%`** in 1935, **`50%`** in 1950, **`43%`** in 1958, tapering to **`0%`** by 2030.
+  - Deduplicates per `order_id` in `game.state.rebated_orders`, grants `$0` when there is no surcharge, and logs every order's `purchase_price`, `list_price`, `surcharge`, `era`, and `rebate` to `mod-logs/ages-of-aviation.log`.
+  - Respects the **Era-Scaled Economy** (`era_cost_scaling`) toggle.
+
 ## v1.1.21 — Fix Web UI settings unwrapping & stringified booleans
 
 - Added `unwrapSettings()` and `toBool()` in `ui/timeline/app.js` so the **Ages of Aviation** window handles wrapped `flightline.read("settings")` payloads (`settings`/`values`/`data`/mod-id/array), trims/lowercases `timeline_pace`, and correctly parses stringified booleans (`"false"` / `"true"`).

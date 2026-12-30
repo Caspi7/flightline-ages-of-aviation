@@ -1096,6 +1096,118 @@ function M.register_era_cost_formulas()
   end
 end
 
+--- Rebates the era-scaled portion of any factory cabin surcharge detected on player aircraft orders.
+--- Compares order.purchase_price against catalog model.price (zero exploit if no surcharge is present).
+function M.maybe_rebate_cabin_surcharge(event)
+  local settings = M.get_settings()
+  if not settings.era_cost_scaling then
+    return false, "disabled"
+  end
+  if not (event and event.order_id) then
+    return false, "no_order_id"
+  end
+  local player = find_player_airline()
+  if not player or (event.airline_id ~= nil and event.airline_id ~= player.id) then
+    return false, "not_player"
+  end
+
+  local state = M.ensure_state()
+  if type(state.rebated_orders) ~= "table" then
+    state.rebated_orders = {}
+  end
+  local order_key = tostring(event.order_id)
+  if state.rebated_orders[order_key] then
+    return false, "already_rebated"
+  end
+
+  if not (game and type(game.orders) == "function" and type(game.aircraft_types) == "function") then
+    return false, "api_unavailable"
+  end
+
+  local ok_orders, orders = pcall(game.orders, player.id)
+  if not ok_orders or type(orders) ~= "table" then
+    return false, "orders_unavailable"
+  end
+  local order = nil
+  for _, o in ipairs(orders) do
+    if o and tostring(o.id) == order_key then
+      order = o
+      break
+    end
+  end
+  if not order then
+    return false, "order_not_found"
+  end
+
+  local type_id = event.type_id or order.type_id
+  local ok_types, types = pcall(game.aircraft_types)
+  if not ok_types or type(types) ~= "table" then
+    return false, "types_unavailable"
+  end
+  local model = nil
+  for _, m in ipairs(types) do
+    if m and m.id == type_id then
+      model = m
+      break
+    end
+  end
+  if not model then
+    return false, "model_not_found"
+  end
+
+  local purchase_price = tonumber(order.purchase_price) or 0
+  local list_price = tonumber(model.price) or 0
+  local surcharge = purchase_price - list_price
+
+  local week = math.max(1, math.floor(tonumber(event.week or (game.week and game.week())) or 1))
+  local start_year = tonumber(settings.starting_era) or 1950
+  local timeline = M.get_effective_timeline(settings)
+  local end_year = tonumber(timeline and timeline.TIMELINE_END_YEAR) or 2030
+  local eff_year = compute_effective_year_continuous(week, start_year, settings.timeline_pace, end_year)
+  local era_mult = M.compute_era_cost_multiplier(eff_year, "cost.base_build")
+  local discount = math.max(0.0, math.min(0.65, 1.0 - era_mult))
+
+  state.rebated_orders[order_key] = true
+
+  if surcharge <= 0 or discount <= 0.01 then
+    if game.log then
+      game.log(string.format(
+        "aircraft_ordered %s (%s): purchase=$%d list=$%d surcharge=$%d era=%.1f mult=%.2f (no rebate)",
+        order_key, tostring(model.name or model.seed_key), purchase_price, list_price, surcharge, eff_year, era_mult
+      ))
+    end
+    return false, "no_surcharge"
+  end
+
+  local rebate = math.floor(surcharge * discount + 0.5)
+  if rebate <= 0 then
+    return false, "zero_rebate"
+  end
+
+  if game.player and type(game.player.grant_cash) == "function" then
+    local reason = string.format(
+      "Ages of Aviation: %d%% era cabin rebate (%s, Y%d)",
+      math.floor(discount * 100 + 0.5),
+      tostring(model.name or model.seed_key),
+      math.floor(eff_year + 0.5)
+    )
+    local ok, why = game.player.grant_cash(rebate, reason)
+    if game.log then
+      if ok then
+        game.log(string.format(
+          "aircraft_ordered %s (%s): purchase=$%d list=$%d surcharge=$%d era=%.1f discount=%d%% rebate=$%d",
+          order_key, tostring(model.name or model.seed_key), purchase_price, list_price, surcharge,
+          eff_year, math.floor(discount * 100 + 0.5), rebate
+        ))
+      else
+        game.log("Cabin rebate grant failed for order " .. order_key .. ": " .. tostring(why))
+      end
+    end
+    return ok == true, rebate
+  end
+  return false, "grant_unavailable"
+end
+
 function M.migrate(previous_version, version)
   local state = M.ensure_state()
   state.schema_version = 1
