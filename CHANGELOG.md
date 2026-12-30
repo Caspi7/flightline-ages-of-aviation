@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.17 — Fix Postwar Flag Carrier scenario availability
+
+- Lowered `aoa_postwar_flag_carrier` `baseLevel` from `2` to `1` so it appears at all founding airports alongside **Airmail Barnstormer** and **Regional Propliner**.
+
 ## v1.1.16 — Trim custom scenarios to 3 so all show alongside vanilla's 7
 
 - Trimmed `scenarios/ages_of_aviation.json` from 5 cards to the 3 most distinct tiers (**Airmail Barnstormer**, **Regional Propliner**, **Postwar Flag Carrier**) so all 3 always appear within Flightline's 10-card limit alongside the 7 built-in scenarios.

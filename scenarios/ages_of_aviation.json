@@ -54,7 +54,7 @@
       "fixedLoan": 4000000,
       "annualRateBps": 750,
       "tenorWeeks": 312,
-      "baseLevel": 2,
+      "baseLevel": 1,
       "lounge": false,
       "reputation": 0.58,
       "creditScore": 65,
