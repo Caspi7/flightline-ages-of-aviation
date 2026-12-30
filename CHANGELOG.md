@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.1.2 - Workshop cover redesign
+
+- Replaced the cover with a Blender aircraft render in the shared visual style of the Flightline mod collection.
+
+## v1.1.1 - Workshop cover
+
+- Updated the mod list icon and Steam Workshop thumbnail.
+
 ## v1.1.0 — Hangar Expansion Integration
 
 - The aircraft mod formerly called Extended Fleet Pack is now **Hangar Expansion** (mod IDs `hangar-expansion-classics` / `hangar-expansion-modern`). The old `manage_extended_fleet` setting is migrated automatically. (2026-12-15)
