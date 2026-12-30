@@ -520,43 +520,13 @@ test('post_news=false suppresses all lifecycle, progression and setting news',()
   for year=1,16 do H.year(year); H.set('unlock_all',true); H.set('unlock_all',false); H.set('enable_retirement',year%2==0); H.reload() end
   eq(#H.news,0,'news posted while disabled')
 `,{timeline_pace:'arcade',post_news:false}));
-test('panel renders upcoming, active and retired via registered UI actions',()=>runtime(String.raw`
-  H.load_main(); H.fire('game_started'); check(count(H.panels)>0,'no Timeline Mod Panel registered')
-  local exercised={upcoming=false,active=false,retired=false}
-  for id,panel in pairs(H.panels) do
-    check(H.actions[id],'panel has no action handler'); check(type(panel.title)=='string','panel title')
-    for _,year in ipairs({1,15,16}) do
-      if year>1 then H.year(year) end
-      for _,view in ipairs({'upcoming','active','retired'}) do
-        local tree,controls=H.render(id); local selected=false
-        -- Discover the actual advertised actions, rather than inventing callback identifiers.
-        for _,node in ipairs(controls) do
-          if node.type=='select' then
-            for _,option in ipairs(node.options or {}) do
-              if type(option)=='table' and option.value==view then
-                H.action(id,node.action,view); selected=true; break
-              end
-            end
-          elseif node.type=='button' then
-            local label=string.lower(node.label or '')
-            if label:find(view,1,true) or string.lower(node.action):find(view,1,true) then H.action(id,node.action,nil); selected=true end
-          end
-          if selected then break end
-        end
-        check(selected,'no advertised action for view '..view)
-        local rendered,advertised=H.render(id)
-        for _,node in ipairs(advertised) do
-          if node.type=='select' then
-            local is_view=false
-            for _,option in ipairs(node.options or {}) do if type(option)=='table' and option.value==view then is_view=true end end
-            if is_view then eq(node.value,view,'view action did not change selected view') end
-          end
-        end
-        exercised[view]=true
-      end
-    end
-  end
-  for view,done in pairs(exercised) do check(done,'view not rendered: '..view) end
+test('no redundant Mod panels entry is registered; panel module remains callable',()=>runtime(String.raw`
+  H.load_main(); H.fire('game_started')
+  eq(next(H.panels), nil, 'main.lua should not register a duplicate Mod panels entry')
+  local panel = require_mod('panel')
+  eq(type(panel.render), 'function', 'panel.render missing')
+  local tree = panel.render()
+  eq(tree.type, 'column', 'panel tree root')
 `,{timeline_pace:'arcade',enable_retirement:true}));
 
 test('hangar_expansion_timeline.lua covers all 128 Hangar Expansion aircraft and integrates cleanly with engine and panel',()=>runtime(String.raw`
@@ -616,8 +586,10 @@ test('hangar_expansion_timeline.lua covers all 128 Hangar Expansion aircraft and
   H.year(20)
   eq(by['ef2_comac_c939'].catalog_active, true, 'ef2_comac_c939 should unlock by Year 20 in arcade mode')
 
-  -- Verify Timeline Mod Panel renders Hangar Expansion badge cleanly.
-  local tree = H.render('ages_of_aviation_timeline')
+  -- Verify panel.render() still builds Hangar Expansion badge cleanly without registering a duplicate Mod panels window.
+  eq(next(H.panels), nil, 'main.lua should not register a duplicate Mod panels entry')
+  local panel = require_mod('panel')
+  local tree = panel.render()
   local found_ef_badge = false
   local function walk(node)
     if type(node)~='table' then return end

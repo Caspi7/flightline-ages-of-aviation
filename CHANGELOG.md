@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.7 — Single dedicated Ages of Aviation window (remove duplicate Mod panels entry)
+
+- Removed the legacy `panel.register()` call from `scripts/main.lua` so **Ages of Aviation** only appears once as its own dedicated sidebar window (no more redundant "Mod panels" entry).
+- Added **`Active · Guard`** status indicator in the Ages of Aviation Web UI for segment-protected aircraft kept on sale after their retirement date so all info from the legacy panel lives in the single window.
+
 ## v1.1.6 — "Chronicle & Brass" UI redesign
 
 - Completely redesigned the dedicated **Ages of Aviation** window with an original aviation-museum & brass-chronometer aesthetic (midnight ink, blueprint hairlines, brushed brass accents, serif display typography, monospace tabular readouts) — distinct from CoPilot.

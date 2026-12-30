@@ -172,11 +172,17 @@ async function loadGameData() {
           : null;
 
       let status = "active";
+      let guarded = false;
       if (!unlockAll) {
         if (entry.intro > effectiveYear) {
           status = "upcoming";
         } else if (enableRetirement && typeof entry.retire === "number" && effectiveYear > entry.retire) {
-          status = m.catalogActive ? "active" : "retired";
+          if (m.catalogActive) {
+            status = "active";
+            guarded = true;
+          } else {
+            status = "retired";
+          }
         } else if (!m.catalogActive && entry.intro <= effectiveYear) {
           status = "retired";
         }
@@ -208,6 +214,7 @@ async function loadGameData() {
         retireY0,
         eta,
         status,
+        guarded,
         source,
       });
     }
@@ -297,8 +304,12 @@ function sortModels(list) {
   });
 }
 
-function statusHtml(status) {
-  if (status === "active") return '<span class="status-tag status-active">Available</span>';
+function statusHtml(status, guarded = false) {
+  if (status === "active") {
+    return guarded
+      ? '<span class="status-tag status-active">Active · Guard</span>'
+      : '<span class="status-tag status-active">Available</span>';
+  }
   if (status === "upcoming") return '<span class="status-tag status-upcoming">Locked</span>';
   return '<span class="status-tag status-retired">Retired</span>';
 }
@@ -484,7 +495,7 @@ function renderLedger() {
         <td class="num brass"><strong>Y${m.unlockY0}</strong></td>
         <td class="num muted">${eta}</td>
         <td class="num muted">${era}</td>
-        <td>${statusHtml(m.status)}</td>
+        <td>${statusHtml(m.status, m.guarded)}</td>
       </tr>`;
     })
     .join("");
@@ -530,7 +541,7 @@ function renderChronology() {
         (m) => `<article class="plaque">
           <div class="plaque-top">
             <div class="plaque-name">${esc(m.name)}${packHtml(m.source)}</div>
-            ${statusHtml(m.status)}
+            ${statusHtml(m.status, m.guarded)}
           </div>
           <div class="plaque-mfg">${esc(m.manufacturer)} · ${esc(m.segment)}</div>
           <div class="plaque-specs">

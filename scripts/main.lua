@@ -1,8 +1,8 @@
 -- Entrypoint for Ages of Aviation: Chronological Aircraft Unlocks.
--- Registers lifecycle hooks and the Timeline Mod Panel without mutating world state on load.
+-- Registers lifecycle hooks without mutating world state on load.
+-- UI is provided solely by the dedicated Ages of Aviation window (ui/ui.json).
 
 local engine = require("engine")
-local panel = require("panel")
 
 game.on("game_started", function()
   engine.reconcile({
@@ -48,5 +48,3 @@ game.on("setting_changed", function(e)
     reason = "setting_changed",
   })
 end)
-
-panel.register()
