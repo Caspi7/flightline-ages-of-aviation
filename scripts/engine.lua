@@ -50,6 +50,7 @@ M.DEFAULT_SETTINGS = {
   post_news = true,
   unlock_all = false,
   manage_hangar_expansion = true,
+  rebalance_vanilla_cash = true,
 }
 
 local VALID_PACES = {
@@ -232,6 +233,11 @@ local function normalize_settings(raw)
     manage_hangar_expansion = raw.manage_hangar_expansion
   end
 
+  local rebalance_vanilla_cash = M.DEFAULT_SETTINGS.rebalance_vanilla_cash
+  if type(raw.rebalance_vanilla_cash) == "boolean" then
+    rebalance_vanilla_cash = raw.rebalance_vanilla_cash
+  end
+
   return {
     timeline_pace = pace,
     starting_era = era_str,
@@ -239,6 +245,7 @@ local function normalize_settings(raw)
     post_news = post_news,
     unlock_all = unlock_all,
     manage_hangar_expansion = manage_hangar_expansion,
+    rebalance_vanilla_cash = rebalance_vanilla_cash,
   }
 end
 
@@ -255,6 +262,7 @@ function M.get_settings()
       -- Legacy key from the pre-rename "Extended Fleet" integration.
       raw.manage_hangar_expansion = game.settings.get("manage_extended_fleet")
     end
+    raw.rebalance_vanilla_cash = game.settings.get("rebalance_vanilla_cash")
   end
   return normalize_settings(raw)
 end
@@ -842,6 +850,128 @@ function M.reconcile(opts)
     segment_protected = eval_result.segment_protected,
     detected_packs = eval_result.detected_packs,
   }
+end
+
+local VANILLA_CASH_PROFILES = {
+  ["1935"] = { scale = 0.08, min_cash = 1500000, max_cash = 3000000 },
+  ["1950"] = { scale = 0.12, min_cash = 3000000, max_cash = 6000000 },
+  ["1958"] = { scale = 0.25, min_cash = 6000000, max_cash = 14000000 },
+}
+
+local function find_player_airline()
+  if not (game and type(game.airlines) == "function") then
+    return nil
+  end
+  local ok, airlines = pcall(game.airlines)
+  if not ok or type(airlines) ~= "table" then
+    return nil
+  end
+  for _, a in ipairs(airlines) do
+    if a and a.is_player then
+      return a
+    end
+  end
+  return nil
+end
+
+--- Scales down vanilla starting scenario cash and startup loans once per world
+--- so early-era starts match ~$1M-$4M propliner prices.
+--- Skips custom Ages of Aviation scenarios ("aoa_*") and 1980+ starts.
+function M.maybe_rebalance_vanilla_cash()
+  local state = M.ensure_state()
+  if state.aoa_cash_adjusted then
+    return false, "already_adjusted"
+  end
+
+  local settings = M.get_settings()
+  if not settings.rebalance_vanilla_cash then
+    state.aoa_cash_adjusted = true
+    return false, "disabled"
+  end
+
+  local scenario_id = nil
+  if game and game.scenario and type(game.scenario.current) == "function" then
+    local ok, cur = pcall(game.scenario.current)
+    if ok and type(cur) == "string" and cur ~= "" then
+      scenario_id = cur
+    end
+  end
+
+  -- Wait until HQ / founding scenario has actually been chosen.
+  if not scenario_id then
+    return false, "no_scenario"
+  end
+
+  -- Never modify custom Ages of Aviation scenarios.
+  if string.sub(scenario_id, 1, 4) == "aoa_" then
+    state.aoa_cash_adjusted = true
+    return false, "custom_scenario"
+  end
+
+  local profile = VANILLA_CASH_PROFILES[tostring(settings.starting_era)]
+  if not profile then
+    state.aoa_cash_adjusted = true
+    return false, "era_unscaled"
+  end
+
+  local player = find_player_airline()
+  if not player or type(player.balance) ~= "number" or player.balance <= profile.min_cash then
+    state.aoa_cash_adjusted = true
+    return false, "no_adjustment_needed"
+  end
+
+  local balance = player.balance
+  local target_cash = math.floor(balance * profile.scale + 0.5)
+  if target_cash < profile.min_cash then
+    target_cash = profile.min_cash
+  elseif target_cash > profile.max_cash then
+    target_cash = profile.max_cash
+  end
+  if target_cash >= balance then
+    state.aoa_cash_adjusted = true
+    return false, "within_cap"
+  end
+
+  local deduct = math.floor(balance - target_cash)
+  local ratio = target_cash / balance
+
+  if game and game.player and type(game.player.charge) == "function" and deduct > 0 then
+    local ok, why = game.player.charge(deduct, "Ages of Aviation: era-scaled starting cash (" .. tostring(settings.starting_era) .. ")")
+    if not ok then
+      if game.log then
+        game.log("Could not adjust vanilla starting cash: " .. tostring(why))
+      end
+      return false, tostring(why)
+    end
+  else
+    return false, "charge_unavailable"
+  end
+
+  -- Proportionally forgive startup loans so leveraged vanilla scenarios do not bankrupt immediately.
+  if game and type(game.loans) == "function" and game.player and type(game.player.forgive_loan) == "function" then
+    local ok_loans, loans = pcall(game.loans, player.id)
+    if ok_loans and type(loans) == "table" then
+      for _, loan in ipairs(loans) do
+        local principal = tonumber(loan and (loan.principal_outstanding or loan.principal_original)) or 0
+        if loan and loan.id and principal > 0 then
+          local keep = math.floor(principal * ratio + 0.5)
+          local forgive = math.floor(principal - keep)
+          if forgive > 0 then
+            pcall(game.player.forgive_loan, loan.id, "Ages of Aviation: era-scaled loan adjustment", forgive)
+          end
+        end
+      end
+    end
+  end
+
+  state.aoa_cash_adjusted = true
+  state.aoa_adjusted_scenario = scenario_id
+  state.aoa_adjusted_deducted = deduct
+
+  if game and game.log then
+    game.log(string.format("Adjusted vanilla scenario '%s' for era %s: deducted $%d (ratio %.2f)", scenario_id, tostring(settings.starting_era), deduct, ratio))
+  end
+  return true, deduct
 end
 
 function M.migrate(previous_version, version)

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.12 — Auto-rebalance vanilla starting scenarios (cash & loans)
+
+- Added `rebalance_vanilla_cash` setting (default `true`, uses Flightline's `player-airline` permission) that automatically scales down starting cash and startup loans once per world when a **vanilla** scenario is chosen in early eras (`1935`: 8% / $1.5M–$3M; `1950`: 12% / $3M–$6M; `1958`: 25% / $6M–$14M; `1980`: unchanged).
+- Skips custom **Ages of Aviation** scenarios (`aoa_*`) and proportionally forgives startup loans so high-leverage vanilla scenarios remain playable.
+
 ## v1.1.11 — Balanced custom starting scenarios for early aviation eras
 
 - Added 5 custom founding scenarios in `scenarios/ages_of_aviation.json` (using Flightline's `scenarios` permission) scaled for ~$1M–$4M propliners instead of vanilla's $47M–$155M modern-jet budgets:

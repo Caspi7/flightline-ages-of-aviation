@@ -10,6 +10,11 @@ game.on("game_started", function()
     is_initial = true,
     reason = "game_started",
   })
+  engine.maybe_rebalance_vanilla_cash()
+end)
+
+game.on("headquarters_founded", function()
+  engine.maybe_rebalance_vanilla_cash()
 end)
 
 game.on("game_loaded", function()
