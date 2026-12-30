@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.8 — Fix unreadable dark text, show all locked aircraft, remove Next Release card
+
+- Fixed low-contrast dark text caused by Flightline's `useGameTheme()` injecting shadcn's dark `--muted` background token; renamed all panel tokens to `--aoa-*` with crisp ivory/silver contrast.
+- Fixed the catalog only showing active aircraft (7/7) by embedding full metadata for all **249 vanilla + 128 Hangar Expansion** aircraft into `ui/timeline/timeline_data.js` and overlaying live `flightline.read("catalog")` data on top — all locked upcoming aircraft now appear from Year 0.
+- Removed the `NEXT RELEASE` KPI card from the Chronometer header.
+
 ## v1.1.7 — Single dedicated Ages of Aviation window (remove duplicate Mod panels entry)
 
 - Removed the legacy `panel.register()` call from `scripts/main.lua` so **Ages of Aviation** only appears once as its own dedicated sidebar window (no more redundant "Mod panels" entry).

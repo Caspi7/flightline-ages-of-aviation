@@ -137,14 +137,21 @@ async function loadGameData() {
     const validPace = PACE_YEARS[pace] || pace === "realistic" ? pace : "casual";
     const catalog = Array.isArray(catalogRes) ? catalogRes : [];
 
+    const liveMap = new Map();
+    for (const m of catalog) {
+      if (m && m.seedKey) liveMap.set(m.seedKey, m);
+    }
+
+    const hasHEClassics = catalog.some((m) => TIMELINE_DATA[m.seedKey]?.pack === "classics");
+    const hasHEModern = catalog.some((m) => TIMELINE_DATA[m.seedKey]?.pack === "modern");
+
     let endYear = BASE_END_YEAR;
     let classics = 0;
     let modern = 0;
 
-    for (const m of catalog) {
-      const entry = TIMELINE_DATA[m.seedKey];
-      if (!entry) continue;
-      if (entry.pack && !manageHE) continue;
+    for (const [seedKey, entry] of Object.entries(TIMELINE_DATA)) {
+      if (entry.pack === "classics" && (!manageHE || !hasHEClassics)) continue;
+      if (entry.pack === "modern" && (!manageHE || !hasHEModern)) continue;
       if (entry.intro > endYear) endYear = entry.intro;
       if (entry.pack === "classics") classics++;
       if (entry.pack === "modern") modern++;
@@ -157,11 +164,11 @@ async function loadGameData() {
     let locked = 0;
     let retired = 0;
 
-    for (const m of catalog) {
-      const entry = TIMELINE_DATA[m.seedKey];
-      if (!entry) continue;
-      if (entry.pack && !manageHE) continue;
+    for (const [seedKey, entry] of Object.entries(TIMELINE_DATA)) {
+      if (entry.pack === "classics" && (!manageHE || !hasHEClassics)) continue;
+      if (entry.pack === "modern" && (!manageHE || !hasHEModern)) continue;
 
+      const live = liveMap.get(seedKey) || null;
       const unlockGameYr = unlockAll
         ? 1
         : computeUnlockGameYear(entry.intro, startYear, validPace, endYear);
@@ -177,13 +184,13 @@ async function loadGameData() {
         if (entry.intro > effectiveYear) {
           status = "upcoming";
         } else if (enableRetirement && typeof entry.retire === "number" && effectiveYear > entry.retire) {
-          if (m.catalogActive) {
+          if (live && live.catalogActive) {
             status = "active";
             guarded = true;
           } else {
             status = "retired";
           }
-        } else if (!m.catalogActive && entry.intro <= effectiveYear) {
+        } else if (!live || !live.catalogActive) {
           status = "retired";
         }
       }
@@ -192,20 +199,23 @@ async function loadGameData() {
       else if (status === "upcoming") locked++;
       else retired++;
 
-      const segKey = guessSegment(Number(m.seats) || 0);
+      const seats = live ? Math.floor(Number(live.seats) || 0) : (entry.seats || 0);
+      const rangeKm = live ? Math.round(Number(live.rangeKm) || 0) : (entry.rangeKm || 0);
+      const speed = live ? Math.round(Number(live.cruiseSpeedKph) || 0) : (entry.cruiseSpeedKph || 0);
+      const segKey = entry.segment || (seats > 0 ? guessSegment(seats) : "unknown");
       const source = entry.pack || "vanilla";
       const eraObj = eraForYear(entry.intro);
       const eta = status === "upcoming" ? Math.max(0, unlockGameYr - gameYear) : status === "active" ? 0 : -1;
 
       models.push({
-        seedKey: m.seedKey,
-        name: m.name || m.seedKey,
-        manufacturer: m.manufacturer || "",
-        seats: Math.floor(Number(m.seats) || 0),
-        rangeKm: Math.round(Number(m.rangeKm) || 0),
-        speed: Math.round(Number(m.cruiseSpeedKph) || 0),
+        seedKey,
+        name: (live && live.name) || entry.name || seedKey,
+        manufacturer: (live && live.manufacturer) || entry.manufacturer || "",
+        seats,
+        rangeKm,
+        speed,
         segmentKey: segKey,
-        segment: SEGMENT_LABELS[segKey] || segKey,
+        segment: SEGMENT_LABELS[segKey] || (segKey === "unknown" ? "—" : segKey),
         intro: entry.intro,
         retire: entry.retire ?? null,
         eraId: eraObj.id,
@@ -336,21 +346,6 @@ function renderHeader() {
   $("kpi-locked").textContent = counts.locked;
   $("kpi-retired").textContent = `${counts.retired} retired`;
   $("ribbon-progress-text").textContent = `${unlocked} / ${counts.total} models unlocked (${pct}%)`;
-
-  const upcoming = appData.models.filter((m) => m.status === "upcoming").sort((a, b) => a.unlockY0 - b.unlockY0);
-  if (unlockAll) {
-    $("kpi-next").textContent = "OPEN";
-    $("kpi-next-sub").textContent = "sandbox mode";
-  } else if (upcoming.length > 0) {
-    const nextY0 = upcoming[0].unlockY0;
-    const batch = upcoming.filter((m) => m.unlockY0 === nextY0);
-    const inYrs = Math.max(0, nextY0 - (gameYear - 1));
-    $("kpi-next").textContent = `Y${nextY0}`;
-    $("kpi-next-sub").textContent = `${batch.length} model${batch.length === 1 ? "" : "s"} · +${inYrs}y`;
-  } else {
-    $("kpi-next").textContent = "DONE";
-    $("kpi-next-sub").textContent = "all unlocked";
-  }
 
   $("pace-badge").textContent = unlockAll ? "Sandbox" : PACE_LABELS[pace] || pace;
   $("pace-badge").className = `tag ${unlockAll ? "tag-warn" : "tag-brass"}`;
@@ -485,13 +480,16 @@ function renderLedger() {
     .map((m) => {
       const era = m.retire ? `${m.intro}–${m.retire}` : `${m.intro}+`;
       const eta = m.status === "upcoming" ? `+${m.eta}y` : m.status === "active" ? "Now" : "End";
+      const seatsTxt = m.seats > 0 ? m.seats : "—";
+      const rangeTxt = m.rangeKm > 0 ? `${m.rangeKm.toLocaleString()} km` : "—";
+      const speedTxt = m.speed > 0 ? `${m.speed} kph` : "—";
       return `<tr>
         <td class="model-name">${esc(m.name)}${packHtml(m.source)}</td>
         <td>${esc(m.manufacturer)}</td>
         <td>${esc(m.segment)}</td>
-        <td class="num">${m.seats}</td>
-        <td class="num">${m.rangeKm.toLocaleString()} km</td>
-        <td class="num">${m.speed} kph</td>
+        <td class="num">${seatsTxt}</td>
+        <td class="num">${rangeTxt}</td>
+        <td class="num">${speedTxt}</td>
         <td class="num brass"><strong>Y${m.unlockY0}</strong></td>
         <td class="num muted">${eta}</td>
         <td class="num muted">${era}</td>
@@ -545,8 +543,8 @@ function renderChronology() {
           </div>
           <div class="plaque-mfg">${esc(m.manufacturer)} · ${esc(m.segment)}</div>
           <div class="plaque-specs">
-            <span>${m.seats} seats</span>
-            <span>${m.rangeKm.toLocaleString()} km</span>
+            <span>${m.seats > 0 ? `${m.seats} seats` : "Seats —"}</span>
+            <span>${m.rangeKm > 0 ? `${m.rangeKm.toLocaleString()} km` : "Range —"}</span>
             <span>${m.intro}${m.retire ? `–${m.retire}` : "+"}</span>
           </div>
         </article>`
