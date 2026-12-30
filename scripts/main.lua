@@ -4,6 +4,8 @@
 
 local engine = require("engine")
 
+engine.register_era_cost_formulas()
+
 game.on("game_started", function()
   engine.reconcile({
     announce = true,

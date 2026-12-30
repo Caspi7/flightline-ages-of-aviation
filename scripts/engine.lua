@@ -51,6 +51,7 @@ M.DEFAULT_SETTINGS = {
   unlock_all = false,
   manage_hangar_expansion = true,
   rebalance_vanilla_cash = true,
+  era_cost_scaling = true,
 }
 
 local VALID_PACES = {
@@ -238,6 +239,11 @@ local function normalize_settings(raw)
     rebalance_vanilla_cash = raw.rebalance_vanilla_cash
   end
 
+  local era_cost_scaling = M.DEFAULT_SETTINGS.era_cost_scaling
+  if type(raw.era_cost_scaling) == "boolean" then
+    era_cost_scaling = raw.era_cost_scaling
+  end
+
   return {
     timeline_pace = pace,
     starting_era = era_str,
@@ -246,6 +252,7 @@ local function normalize_settings(raw)
     unlock_all = unlock_all,
     manage_hangar_expansion = manage_hangar_expansion,
     rebalance_vanilla_cash = rebalance_vanilla_cash,
+    era_cost_scaling = era_cost_scaling,
   }
 end
 
@@ -263,6 +270,7 @@ function M.get_settings()
       raw.manage_hangar_expansion = game.settings.get("manage_extended_fleet")
     end
     raw.rebalance_vanilla_cash = game.settings.get("rebalance_vanilla_cash")
+    raw.era_cost_scaling = game.settings.get("era_cost_scaling")
   end
   return normalize_settings(raw)
 end
@@ -1013,6 +1021,64 @@ function M.ensure_vanilla_cash_applied()
   end
   state.aoa_cash_verified = true
   return true
+end
+
+local ERA_COST_CURVES = {
+  ["cost.crew"]                 = { { 1935, 0.35 }, { 1950, 0.45 }, { 1958, 0.55 }, { 1970, 0.68 }, { 1990, 0.84 }, { 2010, 1.00 } },
+  ["cost.maintenance"]          = { { 1935, 0.45 }, { 1950, 0.55 }, { 1958, 0.65 }, { 1970, 0.76 }, { 1990, 0.88 }, { 2010, 1.00 } },
+  ["airport.movement_fees"]     = { { 1935, 0.30 }, { 1950, 0.40 }, { 1958, 0.50 }, { 1970, 0.65 }, { 1990, 0.82 }, { 2010, 1.00 } },
+  ["airport.passenger_charges"] = { { 1935, 0.30 }, { 1950, 0.40 }, { 1958, 0.50 }, { 1970, 0.65 }, { 1990, 0.82 }, { 2010, 1.00 } },
+  ["fuel.price"]                = { { 1935, 0.60 }, { 1950, 0.68 }, { 1958, 0.75 }, { 1970, 0.85 }, { 1990, 0.92 }, { 2010, 1.00 } },
+  ["cost.base_upkeep"]          = { { 1935, 0.35 }, { 1950, 0.45 }, { 1958, 0.55 }, { 1970, 0.68 }, { 1990, 0.84 }, { 2010, 1.00 } },
+}
+
+local function interpolate_curve(points, year)
+  if year <= points[1][1] then
+    return points[1][2]
+  end
+  for i = 2, #points do
+    local x0, y0 = points[i - 1][1], points[i - 1][2]
+    local x1, y1 = points[i][1], points[i][2]
+    if year <= x1 then
+      local t = (year - x0) / math.max(1, x1 - x0)
+      return y0 + (y1 - y0) * t
+    end
+  end
+  return points[#points][2]
+end
+
+function M.compute_era_cost_multiplier(effective_year, knob)
+  local curve = ERA_COST_CURVES[knob]
+  if not curve then
+    return 1.0
+  end
+  return interpolate_curve(curve, tonumber(effective_year) or 2010)
+end
+
+--- Registers weekly year-based cost multiplier formulas using Flightline's game.formula API.
+--- Must be called during main.lua load.
+function M.register_era_cost_formulas()
+  if not (game and type(game.formula) == "function") then
+    return
+  end
+  for knob, _ in pairs(ERA_COST_CURVES) do
+    local ok, why = game.formula(knob, function(ctx)
+      local settings = M.get_settings()
+      if not settings.era_cost_scaling then
+        return 1.0
+      end
+      local week = math.max(1, math.floor(tonumber(ctx and ctx.week) or 1))
+      local game_year = math.floor((week - 1) / 52) + 1
+      local start_year = tonumber(settings.starting_era) or 1950
+      local timeline = M.get_effective_timeline(settings)
+      local end_year = tonumber(timeline and timeline.TIMELINE_END_YEAR) or 2030
+      local eff_year = M.compute_effective_year(game_year, start_year, settings.timeline_pace, end_year)
+      return M.compute_era_cost_multiplier(eff_year, knob)
+    end)
+    if not ok and game.log then
+      game.log("Could not register formula for " .. knob .. ": " .. tostring(why))
+    end
+  end
 end
 
 function M.migrate(previous_version, version)

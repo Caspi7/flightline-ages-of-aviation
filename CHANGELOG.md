@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1.14 — Dynamic year-based operating cost scaling
+
+- Added `era_cost_scaling` setting (default `true`, uses Flightline's `tuning` permission + `game.formula`) that smoothly scales 6 operating cost knobs to the live historical `effective_year` every week (`1935` → `2010+` ramping to `1.00×`):
+  - `cost.crew` (`0.35×` → `1.00×`)
+  - `cost.maintenance` (`0.45×` → `1.00×`)
+  - `airport.movement_fees` & `airport.passenger_charges` (`0.30×` → `1.00×`)
+  - `fuel.price` (`0.60×` → `1.00×`)
+  - `cost.base_upkeep` (`0.35×` → `1.00×`)
+
 ## v1.1.13 — Ensure vanilla starting cash deduction persists on week 1
 
 - Added a one-time `week_start` verification pass (`ensure_vanilla_cash_applied`) and before/after balance logging in `scripts/engine.lua` in case Flightline refreshes or resets the founding balance after `headquarters_founded`.
