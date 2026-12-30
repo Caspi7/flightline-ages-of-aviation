@@ -1,0 +1,106 @@
+{
+  "scenarios": [
+    {
+      "id": "aoa_airmail_barnstormer",
+      "title": "Airmail Barnstormer",
+      "story": "One aging Trimotor, a single hangar, and just enough cash to keep the tanks full while building your first regional routes.",
+      "pressure": "Razor-thin $1.5M runway — every unprofitable flight hurts.",
+      "cardColor": "#8c6d46",
+      "fixedCash": 1500000,
+      "baseLevel": 1,
+      "lounge": false,
+      "reputation": 0.42,
+      "creditScore": 40,
+      "fleet": {
+        "ownership": "leased",
+        "termWeeks": 52,
+        "age": "high_time",
+        "units": 1,
+        "models": ["f3f_foss_trimotor_5_at"],
+        "classPreference": ["turboprop"]
+      }
+    },
+    {
+      "id": "aoa_regional_propliner",
+      "title": "Regional Propliner",
+      "story": "Two dependable Douglas DC-3s and modest working capital — grow from a regional operator into a national carrier as the Jet Age approaches.",
+      "pressure": "Modest $1.5M startup loan due over 5 years.",
+      "cardColor": "#b89042",
+      "fixedCash": 3500000,
+      "fixedLoan": 1500000,
+      "annualRateBps": 850,
+      "tenorWeeks": 260,
+      "baseLevel": 1,
+      "lounge": false,
+      "reputation": 0.5,
+      "creditScore": 55,
+      "standing": "Preferred",
+      "standingManufacturer": "dugald",
+      "fleet": {
+        "ownership": "owned",
+        "age": "serviceable",
+        "units": 2,
+        "models": ["dc3_dugald_dg3"],
+        "classPreference": ["turboprop"]
+      }
+    },
+    {
+      "id": "aoa_blank_ledger_strict",
+      "title": "Blank Ledger (Strict)",
+      "story": "No free fleet and no $48M windfall. Buy or lease your own starter propliners with $4M and earn every tail number from ticket sales.",
+      "pressure": "Starts with zero aircraft — choose carefully.",
+      "cardColor": "slate",
+      "fixedCash": 4000000,
+      "baseLevel": 1,
+      "lounge": false,
+      "reputation": 0.48,
+      "creditScore": 50
+    },
+    {
+      "id": "aoa_postwar_flag_carrier",
+      "title": "Postwar Flag Carrier",
+      "story": "Two long-range DC-4s and restrained postwar backing — enough for trunk routes while keeping real financial tension ahead of the Jet Age.",
+      "pressure": "$4M startup note to service alongside expansion.",
+      "cardColor": "#2f5775",
+      "fixedCash": 8000000,
+      "fixedLoan": 4000000,
+      "annualRateBps": 750,
+      "tenorWeeks": 312,
+      "baseLevel": 2,
+      "lounge": false,
+      "reputation": 0.58,
+      "creditScore": 65,
+      "standing": "Preferred",
+      "standingManufacturer": "dugald",
+      "fleet": {
+        "ownership": "owned",
+        "age": "midlife",
+        "units": 2,
+        "models": ["dc4_dugald_dg4"],
+        "classPreference": ["turboprop", "narrowbody"]
+      }
+    },
+    {
+      "id": "aoa_jet_age_syndicate",
+      "title": "Jet Age Syndicate",
+      "story": "Balanced capital for a 1958 Jet Dawn start or ambitious expansion — prepare for early 707 and DC-8 orders without vanilla's $155M excess.",
+      "pressure": "$10M credit line at 9.5% — jets must earn their keep.",
+      "cardColor": "#5b3e5a",
+      "fixedCash": 18000000,
+      "fixedLoan": 10000000,
+      "annualRateBps": 950,
+      "tenorWeeks": 364,
+      "baseLevel": 2,
+      "lounge": false,
+      "reputation": 0.54,
+      "creditScore": 58,
+      "fleet": {
+        "ownership": "owned",
+        "age": "serviceable",
+        "units": 2,
+        "models": ["cvlp_conyers_240"],
+        "classPreference": ["turboprop", "narrowbody"]
+      }
+    }
+  ]
+}

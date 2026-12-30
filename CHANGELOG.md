@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1.11 — Balanced custom starting scenarios for early aviation eras
+
+- Added 5 custom founding scenarios in `scenarios/ages_of_aviation.json` (using Flightline's `scenarios` permission) scaled for ~$1M–$4M propliners instead of vanilla's $47M–$155M modern-jet budgets:
+  - **Airmail Barnstormer** ($1.5M cash, 1× leased Trimotor)
+  - **Regional Propliner** ($3.5M cash, $1.5M loan, 2× owned DC-3)
+  - **Blank Ledger (Strict)** ($4M cash, no aircraft, no loan)
+  - **Postwar Flag Carrier** ($8M cash, $4M loan, 2× owned DC-4)
+  - **Jet Age Syndicate** ($18M cash, $10M loan, 2× owned Convair CV-240)
+
 ## v1.1.10 — Full exact specs for all 249 locked vanilla aircraft
 
 - Embedded exact in-game `segment`, `seats`, `rangeKm`, and `cruiseSpeedKph` stats for all **249 built-in Flightline aircraft** (zero missing) in `ui/timeline/timeline_data.js`, alongside all 128 Hangar Expansion aircraft.
