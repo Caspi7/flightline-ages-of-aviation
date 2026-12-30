@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.18 — Curb early-game rival bot used-jet grabs & order spikes
+
+- Added `tuning/bots.json` (uses existing `tuning` permission):
+  - `life_stage.startup_secondhand_bonus: 0.01` (minimum allowed) so startup AI airlines strongly prefer factory/era-locked aircraft instead of buying pre-generated out-of-era used jets.
+  - `difficulty.{easy,normal,hard}.fleet_first_order_cap: 5` so young rivals order at most 5 aircraft per week until their fleet reaches 10.
+
 ## v1.1.17 — Fix Postwar Flag Carrier scenario availability
 
 - Lowered `aoa_postwar_flag_carrier` `baseLevel` from `2` to `1` so it appears at all founding airports alongside **Airmail Barnstormer** and **Regional Propliner**.

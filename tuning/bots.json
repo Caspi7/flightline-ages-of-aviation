@@ -1,0 +1,16 @@
+{
+  "difficulty": {
+    "easy": {
+      "fleet_first_order_cap": 5
+    },
+    "normal": {
+      "fleet_first_order_cap": 5
+    },
+    "hard": {
+      "fleet_first_order_cap": 5
+    }
+  },
+  "life_stage": {
+    "startup_secondhand_bonus": 0.01
+  }
+}
