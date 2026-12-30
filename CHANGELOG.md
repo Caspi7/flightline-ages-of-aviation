@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.10 — Full exact specs for all 249 locked vanilla aircraft
+
+- Embedded exact in-game `segment`, `seats`, `rangeKm`, and `cruiseSpeedKph` stats for all **249 built-in Flightline aircraft** (zero missing) in `ui/timeline/timeline_data.js`, alongside all 128 Hangar Expansion aircraft.
+- Every locked upcoming aircraft now shows full specs and supports Segment / Min Seats / Min Range filtering and sorting from Year 0.
+
 ## v1.1.9 — Auto-detect Real-World Names vs. Vanilla names consistently
 
 - Stored both vanilla fictional (`name`, `manufacturer`) and real-world (`realName`, `realManufacturer`) pairs in `ui/timeline/timeline_data.js` so locked aircraft never mix real model names with fictional manufacturers (e.g., `Embraer E175-E2` + `Embrasil`).
